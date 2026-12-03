@@ -50,13 +50,13 @@ impl<R: PolicyRepository + Send + Sync> super::Authorizer for PbacEngine<R> {
         for policy in &policies {
             match policy.effect {
                 PolicyEffect::Deny => {
-                    return Decision::deny_with_reason(format!("denied by policy '{}'", policy.id))
+                    return Decision::deny_with_reason(format!("denied by policy '{}'", policy.id));
                 }
                 PolicyEffect::Allow => {
                     return Decision::allow_with_reason(format!(
                         "allowed by policy '{}'",
                         policy.id
-                    ))
+                    ));
                 }
             }
         }

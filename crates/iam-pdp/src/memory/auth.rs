@@ -3,8 +3,8 @@
 use std::collections::HashMap;
 use std::sync::Mutex;
 
-use crate::auth::password::PasswordVerifier;
 use crate::auth::Authenticator;
+use crate::auth::password::PasswordVerifier;
 use crate::error::IamError;
 use crate::identity::{
     context::{AuthContext, ClaimSet},

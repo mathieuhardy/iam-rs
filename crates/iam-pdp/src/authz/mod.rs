@@ -5,7 +5,7 @@
 //! RBAC, ABAC, ReBAC, and policy-based engines, each of which implements this
 //! trait and can be composed via [`composite`].
 
-use crate::identity::{principal::Principal, Action, Attributes, ResourceId, Timestamp};
+use crate::identity::{Action, Attributes, ResourceId, Timestamp, principal::Principal};
 
 #[cfg(feature = "authz-rbac")]
 pub mod rbac;

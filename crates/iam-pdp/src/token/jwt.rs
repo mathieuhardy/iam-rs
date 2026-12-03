@@ -1,6 +1,6 @@
 //! JWT / JWS / JWE trait definitions (feature = "token-jwt").
 
-use super::{claims::StandardClaims, IssuedToken};
+use super::{IssuedToken, claims::StandardClaims};
 use crate::error::IamError;
 use crate::identity::context::AuthContext;
 

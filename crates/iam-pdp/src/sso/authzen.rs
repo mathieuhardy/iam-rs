@@ -74,5 +74,5 @@ pub trait AuthZenClient: Send + Sync {
 
     /// Evaluate multiple access requests in a single round-trip (batch evaluation).
     fn evaluate_batch(&self, requests: &[AuthZenRequest])
-        -> Result<Vec<AuthZenResponse>, IamError>;
+    -> Result<Vec<AuthZenResponse>, IamError>;
 }

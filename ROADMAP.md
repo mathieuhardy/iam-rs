@@ -104,9 +104,9 @@ Each decision blocks the tasks listed in "Blocks". "Rec." is the proposed defaul
 
 | ID | Question | Options | Rec. | Blocks |
 |----|----------|---------|------|--------|
-| P1-D1 | MSRV and `no_std`. `thiserror 2.0.21` needs Rust 1.77; with `default-features = false` it uses `core::error::Error` (Rust 1.81). The declared MSRV is 1.75. | (a) `std`, MSRV 1.77<br>(b) `no_std` + `alloc`, MSRV 1.81 | (a), unless a `no_std` consumer exists | T1 |
-| P1-D2 | Shape of `PipError::NotFound`. Today `iam-pdp` maps every `NotFound` to `PrincipalNotFound`, even for a missing role or policy. | (a) keep `NotFound(String)`<br>(b) `NotFound { entity: EntityKind, id: String }` | (b) | T2 |
-| P1-D3 | Should `PipError::BackendError` carry the backend's error as `source`? | (a) `String` (keeps `Clone`/`PartialEq`)<br>(b) `Box<dyn Error + Send + Sync>` (keeps the error chain, loses `Clone`/`PartialEq`) | (b) | T2 |
+| P1-D1 | MSRV and `no_std`. `thiserror 2.0.21` needs Rust 1.77; with `default-features = false` it uses `core::error::Error` (Rust 1.81). The declared MSRV is 1.75. | (a) `std`, MSRV 1.77<br>(b) `no_std` + `alloc`, MSRV 1.81 | **Decided:** `std`, MSRV 1.94, edition 2024 | T1 |
+| P1-D2 | Shape of `PipError::NotFound`. Today `iam-pdp` maps every `NotFound` to `PrincipalNotFound`, even for a missing role or policy. | (a) keep `NotFound(String)`<br>(b) `NotFound { entity: EntityKind, id: String }` | **Decided:** (b) | T2 |
+| P1-D3 | Should `PipError::BackendError` carry the backend's error as `source`? | (a) `String` (keeps `Clone`/`PartialEq`)<br>(b) `Box<dyn Error + Send + Sync>` (keeps the error chain, loses `Clone`/`PartialEq`) | **Decided:** (b) | T2 |
 | P1-D4 | `AttributeValue` variants and `Attributes` map type. | Variants: add `Float(f64)`? a timestamp variant? Map: `HashMap` or `BTreeMap` | add `Float`; timestamps as `Integer` (Unix seconds, like `iam_pdp::identity::Timestamp`); `BTreeMap` (deterministic order, works with `alloc`) | T3 |
 | P1-D5 | ID types (`RoleId`, `Permission`, `Relation`). | (a) `String` aliases (current, same as `iam-pdp`'s `PrincipalId`)<br>(b) newtypes | (a) | T4 |
 | P1-D6 | Trait conventions. | IDs as `&str` everywhere (today some methods take `&String`); return `Vec`; all traits dyn-compatible; blanket impls for `&T`, `Box<T>`, `Arc<T>` | all of these | T4 |
@@ -116,15 +116,15 @@ Each decision blocks the tasks listed in "Blocks". "Rec." is the proposed defaul
 | P1-D10 | `Rewrite` (computed relations) is schema evaluated by the PDP, not data. | (a) keep in `iam-pip`<br>(b) move to `iam-pdp::authz::rebac` | (b) | T7 |
 | P1-D11 | ReBAC userset subjects (`group:eng#member`). | (a) subject is an opaque string, convention documented<br>(b) `Subject` enum now | (a) for P1; revisit in D2 | T7 |
 | P1-D12 | PBAC: who matches `resource`/`action`? | (a) repository returns exact matches<br>(b) repository may return a superset; the PDP does final matching | (b); the `*` wildcard semantics are owned by `iam-pdp` | T8 |
-| P1-D13 | Freezing structs (`Role`, `Policy`, `RelationTuple`) while D2 may need more fields. | (a) public fields, adding one is breaking<br>(b) `#[non_exhaustive]` + constructors | (b), and `#[non_exhaustive]` on `PipError`, `AttributeValue`, `PolicyEffect`, `EntityKind` | T2–T8 |
+| P1-D13 | Freezing structs (`Role`, `Policy`, `RelationTuple`) while D2 may need more fields. | (a) public fields, adding one is breaking<br>(b) `#[non_exhaustive]` + constructors | **Decided:** hybrid. Structs `#[non_exhaustive]` + `new()`/`with_*`; enums stay exhaustive so `iam-pdp` gets a compile error on new variants (a new variant is a minor bump before 1.0) | T2–T8 |
 | P1-D14 | Name and scope of the in-memory feature. | `memory` in `iam-pip`; `iam-pdp/memory` enables `iam-pip/memory` | as stated | T9 |
 
 #### Tasks
 
 | ID | Task | Done when | Depends on |
 |----|------|-----------|------------|
-| T0 | CI workflow (`.github/workflows/ci.yml`, on PR and push to `main`): `cargo fmt --check`, clippy `-D warnings`, `cargo nextest` + doctests, `cargo doc` with warnings denied, `cargo check` on the MSRV read from `Cargo.toml`. Also closes the remaining D0 item. Status: workflow written; all jobs pass locally except `msrv`, which waits on P1-D1. | CI is green on `main` | — |
-| T1 | Apply P1-D1: set `rust-version`, `thiserror` features, and `#![no_std]` + `alloc` if (b). | `cargo +<MSRV> check --workspace --all-features` passes | P1-D1 |
+| T0 | CI workflow (`.github/workflows/ci.yml`, on PR and push to `main`): `cargo fmt --check`, clippy `-D warnings`, `cargo nextest` + doctests, `cargo doc` with warnings denied, `cargo check` on the MSRV read from `Cargo.toml`. Also closes the remaining D0 item. Status: done; all jobs pass locally. | CI is green on `main` | — |
+| T1 | Apply P1-D1: `rust-version = 1.94`, edition 2024 (resolver 3), `thiserror` with `std`. Status: done. | `cargo +<MSRV> check --workspace --all-features` passes | P1-D1 |
 | T2 | Rework `PipError` (P1-D2, P1-D3, P1-D13); add `EntityKind`. Update `From<PipError> for IamError` in `iam-pdp` so each entity maps to its own variant (`RoleNotFound`, `PolicyNotFound`, …). | Unit test in `iam-pdp` covers every mapping | P1-D2, P1-D3, P1-D13 |
 | T3 | Finalize `AttributeValue` / `Attributes` (P1-D4, P1-D13). | `iam-pdp` compiles unchanged apart from new match arms | P1-D4 |
 | T4 | Apply trait conventions (P1-D5, P1-D6) to every trait; add a compile-time test that each trait is usable as `dyn Trait`. | Test passes; no `&String` remains in signatures | P1-D5, P1-D6 |

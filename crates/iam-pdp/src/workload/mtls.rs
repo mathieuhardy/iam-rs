@@ -1,7 +1,7 @@
 //! Mutual TLS policy traits (feature = "workload-mtls").
 
 use crate::error::IamError;
-use crate::identity::{context::AuthContext, PrincipalId};
+use crate::identity::{PrincipalId, context::AuthContext};
 
 /// An ordered chain of DER-encoded X.509 certificates.
 ///

@@ -1,0 +1,13 @@
+[package]
+name = "iam-pip-memory"
+version = "0.0.1"
+description = "In-memory Policy Information Point backend for the iam-rs ecosystem"
+keywords = ["iam", "authorization", "pip", "memory", "testing"]
+categories = ["authentication"]
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+iam-pip.workspace = true

@@ -121,7 +121,7 @@ Application
 
 ```rust
 use iam_pdp::authz::rebac::{
-    RelationTuple, NamespaceConfig, RebaecPolicy, Relation,
+    Relationship, NamespaceConfig, RebaecPolicy, Relation,
     Rewrite, UserSet,
 };
 
@@ -146,7 +146,7 @@ let doc_namespace = NamespaceConfig::builder("document")
 
 // Adding relation tuples
 engine.rebac()
-    .write_tuple(RelationTuple {
+    .write_relationship(Relationship {
         subject: "alice".into(),
         relation: "owner".into(),
         object: "document:readme".into(),
@@ -154,7 +154,7 @@ engine.rebac()
     .await?;
 
 engine.rebac()
-    .write_tuple(RelationTuple {
+    .write_relationship(Relationship{
         subject: "group:editors#member".into(),
         relation: "editor".into(),
         object: "document:plan".into(),

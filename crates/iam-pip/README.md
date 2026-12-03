@@ -11,7 +11,7 @@ It is part of the [`iam-rs`](../../README.md) workspace and is consumed by [`iam
 | crate root | `AttributeValue`, `Attributes`, `EntityKind`, `PipError` | — |
 | `rbac` | `PolicyStore`, `RoleHierarchy`, `Role`, `RoleId`, `Permission` | your role/permission store |
 | `abac` | `AttributeProvider` | your user directory, resource catalog, context source |
-| `rebac` | `RelationshipStore`, `RelationTuple`, `Relation`, `Rewrite` | your tuple store (Zanzibar-style) |
+| `rebac` | `RelationshipStore`, `Relationship`, `Relation`, `Rewrite` | your relationship store (Zanzibar-style) |
 | `pbac` | `PolicyRepository`, `Policy`, `PolicyEffect` | your policy store |
 
 All traits are synchronous and `Send + Sync`. Every fallible method returns `Result<_, PipError>`; `iam-pdp` converts `PipError` into its own `IamError`.

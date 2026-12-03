@@ -1,0 +1,17 @@
+[package]
+name = "iam-pip-conformance"
+version = "0.0.1"
+description = "Conformance suite every iam-pip backend must pass"
+keywords = ["iam", "authorization", "pip", "conformance", "testing"]
+categories = ["authentication", "development-tools::testing"]
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+iam-pip.workspace = true
+
+[dev-dependencies]
+iam-pip-memory.workspace = true

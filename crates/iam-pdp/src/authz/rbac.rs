@@ -3,20 +3,20 @@
 use crate::error::IamError;
 use crate::identity::PrincipalId;
 
-pub use iam_pip::rbac::{Permission, PolicyStore, Role, RoleHierarchy, RoleId};
+pub use iam_pip::rbac::{Permission, PolicyStore, Role, RoleHierarchy};
 
 /// An RBAC authorization engine backed by a [`PolicyStore`].
 ///
 /// Checks whether the requesting principal has any role that (transitively)
 /// grants the requested permission.
-pub struct RbacEngine<S: PolicyStore> {
+pub struct RbacEngine<Store: PolicyStore> {
     /// The policy storage backend.
-    pub store: S,
+    pub store: Store,
 }
 
-impl<S: PolicyStore> RbacEngine<S> {
+impl<Store: PolicyStore> RbacEngine<Store> {
     /// Create a new engine with the given store.
-    pub fn new(store: S) -> Self {
+    pub fn new(store: Store) -> Self {
         Self { store }
     }
 
@@ -41,5 +41,82 @@ impl<S: PolicyStore> RbacEngine<S> {
             }
         }
         Ok(false)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Permission, PolicyStore, RbacEngine, Role};
+    use iam_pip::PipError;
+
+    /// A store that picks `u64` as its role id, the way an integrator would.
+    struct NumericStore;
+
+    impl PolicyStore for NumericStore {
+        type RoleId = u64;
+
+        fn get_roles_for(&self, principal_id: &str) -> Result<Vec<Role<u64>>, PipError> {
+            match principal_id {
+                "alice" => Ok(vec![Role {
+                    id: 1,
+                    description: None,
+                    parent_roles: vec![2],
+                }]),
+                _ => Ok(vec![]),
+            }
+        }
+
+        fn get_permissions_for(&self, role_id: &u64) -> Result<Vec<Permission>, PipError> {
+            match role_id {
+                1 => Ok(vec!["documents:read".into()]),
+                2 => Ok(vec!["documents:admin".into()]),
+                _ => Err(PipError::not_found(
+                    iam_pip::EntityKind::Role,
+                    role_id.to_string(),
+                )),
+            }
+        }
+    }
+
+    #[test]
+    fn an_engine_builds_without_a_type_annotation() {
+        // Regression guard: a dangling type parameter on `RbacEngine` makes
+        // this line fail with E0282 while the crate itself still compiles,
+        // because nothing else constructs an engine.
+        let engine = RbacEngine::new(NumericStore);
+        assert!(
+            engine
+                .store
+                .get_roles_for("bob")
+                .expect("store ok")
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn a_direct_permission_is_granted() {
+        let engine = RbacEngine::new(NumericStore);
+        let granted = engine
+            .has_permission(&"alice".to_string(), &"documents:read".to_string())
+            .expect("store ok");
+        assert!(granted);
+    }
+
+    #[test]
+    fn a_parent_role_permission_is_granted() {
+        let engine = RbacEngine::new(NumericStore);
+        let granted = engine
+            .has_permission(&"alice".to_string(), &"documents:admin".to_string())
+            .expect("store ok");
+        assert!(granted, "permissions of parent role 2 must be reachable");
+    }
+
+    #[test]
+    fn an_unknown_permission_is_refused() {
+        let engine = RbacEngine::new(NumericStore);
+        let granted = engine
+            .has_permission(&"alice".to_string(), &"documents:delete".to_string())
+            .expect("store ok");
+        assert!(!granted);
     }
 }

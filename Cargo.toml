@@ -13,6 +13,7 @@ rust-version = "1.94"
 
 [workspace.dependencies]
 async-trait = { version = "0.1.92", default-features = false }
+chrono = { version = "0.4.45", default-features = false }
 thiserror = { version = "2.0.21", default-features = false, features = ["std"] }
 
 iam-pip = { path = "crates/iam-pip" }

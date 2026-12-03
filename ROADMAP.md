@@ -88,7 +88,7 @@ sources were lost; the crate is rebuilt from how `iam-pdp` uses it.
 
 **Version:** `iam-pip` v0.1.0
 
-**Status:** planning — decisions below are open.
+**Status:** in progress — T0–T2 delivered; every decision is settled except P1-D6 (deferred).
 
 **Objective:** Freeze the traits the D2 engines consume. After v0.1.0, any breaking change requires
 a minor bump (pre-1.0 semver).
@@ -107,17 +107,17 @@ Each decision blocks the tasks listed in "Blocks". "Rec." is the proposed defaul
 | ✅ P1-D1 | MSRV and `no_std`. `thiserror 2.0.21` needs Rust 1.77; with `default-features = false` it uses `core::error::Error` (Rust 1.81). The declared MSRV is 1.75. | (a) `std`, MSRV 1.77<br>(b) `no_std` + `alloc`, MSRV 1.81 | **Decided:** `std`, MSRV 1.94, edition 2024 | T1 |
 | ✅ P1-D2 | Shape of `PipError::NotFound`. Today `iam-pdp` maps every `NotFound` to `PrincipalNotFound`, even for a missing role or policy. | (a) keep `NotFound(String)`<br>(b) `NotFound { entity: EntityKind, id: String }` | **Decided:** (b), with `EntityKind = { Principal, Role, Policy, Resource }` — the minimum serving both this decision and P1-D8 | T2 |
 | ✅ P1-D3 | Should `PipError::BackendError` carry the backend's error as `source`? | (a) `String` (keeps `Clone`/`PartialEq`)<br>(b) `Box<dyn Error + Send + Sync>` (keeps the error chain, loses `Clone`/`PartialEq`) | **Decided:** (b). `IamError::BackendError` takes the same shape so the chain is not flattened at the boundary | T2 |
-| P1-D4 | `AttributeValue` variants and `Attributes` map type. | Variants: add `Float(f64)`? a timestamp variant? Map: `HashMap` or `BTreeMap` | add `Float`; timestamps as `Integer` (Unix seconds, like `iam_pdp::identity::Timestamp`); `BTreeMap` (deterministic order, works with `alloc`) | T3 |
-| P1-D5 | ID types (`RoleId`, `Permission`, `Relation`). | (a) `String` aliases (current, same as `iam-pdp`'s `PrincipalId`)<br>(b) newtypes | (a) | T4 |
-| P1-D6 | Trait conventions. | IDs as `&str` everywhere (today some methods take `&String`); return `Vec`; all traits dyn-compatible; blanket impls for `&T`, `Box<T>`, `Arc<T>` | all of these | T4 |
-| P1-D7 | RBAC role hierarchy: `Role::parent_roles` and `RoleHierarchy` are two sources of truth. | (a) keep `parent_roles`, remove `RoleHierarchy`<br>(b) remove `parent_roles`, keep `RoleHierarchy` | (a): the store returns direct parents, the PDP does traversal and cycle detection | T5 |
-| P1-D8 | ABAC: one ID space for subjects and resources (`"alice"` can be both). | (a) `get_attributes(id)`<br>(b) `get_attributes(kind: EntityKind, id)` | (b), with `EntityKind` shared with P1-D2. Environment attributes stay in the request context, not the PIP | T6 |
-| P1-D9 | ReBAC write methods (`write`, `delete`): writing data is the PAP's job. | (a) keep them in `RelationshipStore`<br>(b) split into `RelationshipReader` + `RelationshipWriter`<br>(c) read-only trait; writes stay out of `iam-pip` | (c); memory store fills itself with inherent methods | T7 |
-| P1-D10 | `Rewrite` (computed relations) is schema evaluated by the PDP, not data. | (a) keep in `iam-pip`<br>(b) move to `iam-pdp::authz::rebac` | (b) | T7 |
-| P1-D11 | ReBAC userset subjects (`group:eng#member`). | (a) subject is an opaque string, convention documented<br>(b) `Subject` enum now | (a) for P1; revisit in D2 | T7 |
-| P1-D12 | PBAC: who matches `resource`/`action`? | (a) repository returns exact matches<br>(b) repository may return a superset; the PDP does final matching | (b); the `*` wildcard semantics are owned by `iam-pdp` | T8 |
+| ✅ P1-D4 | `AttributeValue` variants and `Attributes` map type. | Variants: add `Float(f64)`? a timestamp variant? Map: `HashMap` or `BTreeMap` | **Decided:** add `Float(f64)`, no timestamp variant (timestamps are `Integer`, Unix seconds, like `iam_pdp::identity::Timestamp`); `Attributes` becomes a `BTreeMap` for deterministic iteration. `Float` rules out ever deriving `Eq`/`Hash` on `AttributeValue`; `Equals` against NaN never matches, document it | T3 |
+| ✅ P1-D5 | ID types (`RoleId`, `Permission`, `Relation`). | (a) `String` aliases (current, same as `iam-pdp`'s `PrincipalId`)<br>(b) newtypes<br>(c) associated types on the traits | **Decided:** (c). The ID type belongs to the integrator's storage, so each trait carries it as an associated type bound by `Clone + Eq + Hash + Display`. Knock-on: `Role`, `RelationTuple` and `Policy` become generic over it, and `iam-pdp` engines are written as `<S: PolicyStore>` | T4 |
+| P1-D6 | Trait conventions. | IDs as `&str` everywhere (today some methods take `&String`); return `Vec`; all traits dyn-compatible; blanket impls for `&T`, `Box<T>`, `Arc<T>` | **Open — deferred.** Revisit once P1-D5's associated types are in place, since they decide what dyn-compatibility costs | T4 |
+| ✅ P1-D7 | RBAC role hierarchy: `Role::parent_roles` and `RoleHierarchy` are two sources of truth. | (a) keep `parent_roles`, remove `RoleHierarchy`<br>(b) remove `parent_roles`, keep `RoleHierarchy` | **Decided:** (a). The store returns direct parents; the PDP does traversal and cycle detection. The `RoleHierarchy` trait goes away | T5 |
+| ✅ P1-D8 | ABAC: one ID space for subjects and resources (`"alice"` can be both). | (a) `get_attributes(id)`<br>(b) `get_attributes(kind: EntityKind, id)` | **Decided:** (b), reusing the `EntityKind` landed in T2. Environment attributes stay in the request context, not the PIP | T6 |
+| ✅ P1-D9 | ReBAC write methods (`write`, `delete`): writing data is the PAP's job. | (a) keep them in `RelationshipStore`<br>(b) split into `RelationshipReader` + `RelationshipWriter`<br>(c) read-only trait; writes stay out of `iam-pip` | **Decided:** (c). `RelationshipStore` is read-only; the memory store fills itself with inherent methods | T7 |
+| ✅ P1-D10 | `Rewrite` (computed relations) is schema evaluated by the PDP, not data. | (a) keep in `iam-pip`<br>(b) move to `iam-pdp::authz::rebac` | **Decided:** (b). `Rewrite` is schema, not data | T7 |
+| ✅ P1-D11 | ReBAC userset subjects (`group:eng#member`). | (a) subject is an opaque string, convention documented<br>(b) `Subject` enum now | **Decided:** (a) for P1 — the convention is documented, not typed. Revisit in D2 | T7 |
+| ✅ P1-D12 | PBAC: who matches `resource`/`action`? | (a) repository returns exact matches<br>(b) repository may return a superset; the PDP does final matching | **Decided:** (b). The repository may return a superset; the `*` wildcard semantics are owned by `iam-pdp`, and the returned order is the evaluation order | T8 |
 | ✅ P1-D13 | Freezing structs (`Role`, `Policy`, `RelationTuple`) while D2 may need more fields. | (a) public fields, adding one is breaking<br>(b) `#[non_exhaustive]` + constructors | **Decided:** hybrid. Structs `#[non_exhaustive]` + `new()`/`with_*`; enums stay exhaustive so `iam-pdp` gets a compile error on new variants (a new variant is a minor bump before 1.0) | T2–T8 |
-| P1-D14 | Name and scope of the in-memory feature. | `memory` in `iam-pip`; `iam-pdp/memory` enables `iam-pip/memory` | as stated | T9 |
+| ✅ P1-D14 | Name and scope of the in-memory feature. | `memory` in `iam-pip`; `iam-pdp/memory` enables `iam-pip/memory` | **Decided:** as stated. `MemoryRelationshipStore` moves from `iam-pdp` to `iam-pip` in T9 | T9 |
 
 #### Tasks
 
@@ -126,8 +126,8 @@ Each decision blocks the tasks listed in "Blocks". "Rec." is the proposed defaul
 | ✅ T0 | CI workflow (`.github/workflows/ci.yml`, on PR and push to `main`): `cargo fmt --check`, clippy `-D warnings`, `cargo nextest` + doctests, `cargo doc` with warnings denied, `cargo check` on the MSRV read from `Cargo.toml`. Also closes the remaining D0 item. All jobs pass locally. | CI is green on `main` | — |
 | ✅ T1 | Apply P1-D1: `rust-version = 1.94`, edition 2024 (resolver 3), `thiserror` with `std`. | `cargo +<MSRV> check --workspace --all-features` passes | P1-D1 |
 | ✅ T2 | Rework `PipError` (P1-D2, P1-D3, P1-D13); add `EntityKind`. Update `From<PipError> for IamError` in `iam-pdp` so each entity maps to its own variant (`RoleNotFound`, `PolicyNotFound`, …). Adds `IamError::ResourceNotFound`. | Unit test in `iam-pdp` covers every mapping | P1-D2, P1-D3, P1-D13 |
-| T3 | Finalize `AttributeValue` / `Attributes` (P1-D4, P1-D13). | `iam-pdp` compiles unchanged apart from new match arms | P1-D4 |
-| T4 | Apply trait conventions (P1-D5, P1-D6) to every trait; add a compile-time test that each trait is usable as `dyn Trait`. | Test passes; no `&String` remains in signatures | P1-D5, P1-D6 |
+| T3 | Finalize `AttributeValue` / `Attributes` (P1-D4, P1-D13). Document the NaN rule for `Equals` and that ordering conditions are integer-only (see D2). Note: nothing in `iam-pdp` matches on `AttributeValue` today, so "new match arms" proves nothing on its own. | A unit test builds every variant and reads it back through `Attributes`; `cargo check --workspace --all-features` is clean | P1-D4 |
+| T4 | Apply P1-D5: associated ID types bound by `Clone + Eq + Hash + Display`; make `Role`, `RelationTuple` and `Policy` generic over them. P1-D6 is deferred, so the `&str` sweep and the blanket impls are not in this task. | `iam-pip` and `iam-pdp` compile; a compile-time test pins each trait as `dyn Trait` with its associated types spelled out | P1-D5 |
 | T5 | RBAC: apply P1-D7; document that `get_permissions_for` returns direct permissions only and that the permission string convention is `resource:action`. | `RbacEngine` in `iam-pdp` compiles against the new trait | T4, P1-D7 |
 | T6 | ABAC: apply P1-D8; document `NotFound` vs empty map. | Trait and docs merged | T2, T4, P1-D8 |
 | T7 | ReBAC: apply P1-D9, P1-D10, P1-D11; move `Rewrite` to `iam-pdp` if (b). | `RebacEngine` compiles; `iam-pip` has no write methods if (c) | T4, P1-D9..D11 |
@@ -240,6 +240,10 @@ example compiles for `Principal`, `Credential`, and `AuthContext`.
 
 **Objective:** Deliver the authorization layer: trait definitions and four memory-backed
 implementations covering the most common policy models.
+
+**Inherited from P1-D4:** `Condition::GreaterThan` / `LessThan` carry a `threshold: i64`, so an
+`AttributeValue::Float` can never satisfy an ordering condition and no compile error says so.
+Decide here whether the threshold widens or ordering stays integer-only.
 
 **Deliverable:** `crates/iam-pdp/src/authz/` module tree; `memory` feature enables `memory::authz::*`.
 

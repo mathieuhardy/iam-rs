@@ -8,7 +8,7 @@ It is part of the [`iam-rs`](../../README.md) workspace and is consumed by [`iam
 
 | Module | Items | Implemented by |
 |--------|-------|----------------|
-| crate root | `AttributeValue`, `Attributes`, `PipError` | — |
+| crate root | `AttributeValue`, `Attributes`, `EntityKind`, `PipError` | — |
 | `rbac` | `PolicyStore`, `RoleHierarchy`, `Role`, `RoleId`, `Permission` | your role/permission store |
 | `abac` | `AttributeProvider` | your user directory, resource catalog, context source |
 | `rebac` | `RelationshipStore`, `RelationTuple`, `Relation`, `Rewrite` | your tuple store (Zanzibar-style) |
@@ -20,7 +20,7 @@ All traits are synchronous and `Send + Sync`. Every fallible method returns `Res
 
 ```rust
 use iam_pip::rbac::{Permission, PolicyStore, Role, RoleId};
-use iam_pip::PipError;
+use iam_pip::{EntityKind, PipError};
 
 struct StaticStore;
 

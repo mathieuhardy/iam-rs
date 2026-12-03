@@ -13,6 +13,7 @@ rust-version.workspace = true
 thiserror.workspace = true
 async-trait = { workspace = true, optional = true }
 iam-pip.workspace = true
+iam-pip-memory = { workspace = true, optional = true }
 
 [features]
 default = []
@@ -75,7 +76,7 @@ risk          = []      # Risk scoring framework
 async = ["dep:async-trait"]  # Async variants of all boundary traits
 
 # --- In-memory implementations (testing only, NOT for production) ---
-memory = []
+memory = ["dep:iam-pip-memory"]
 
 # --- Convenience bundles ---
 web = [

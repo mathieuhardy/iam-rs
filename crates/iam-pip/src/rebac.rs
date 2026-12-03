@@ -7,17 +7,19 @@ pub type Relation = String;
 
 /// A relationship `(subject, relation, object)`, e.g. `("alice", "owner", "doc:42")`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct RelationTuple {
+pub struct Relationship {
     /// The subject holding the relation.
     pub subject: String,
+
     /// The relation name.
     pub relation: Relation,
+
     /// The object the relation applies to.
     pub object: String,
 }
 
-impl RelationTuple {
-    /// Build a tuple.
+impl Relationship {
+    /// Build a relationship.
     pub fn new(
         subject: impl Into<String>,
         relation: impl Into<Relation>,
@@ -41,17 +43,17 @@ pub struct Rewrite {
     pub union_of: Vec<Relation>,
 }
 
-/// Storage for relation tuples.
+/// Storage for relationships.
 pub trait RelationshipStore: Send + Sync {
-    /// Whether `tuple` is stored.
-    fn exists(&self, tuple: &RelationTuple) -> Result<bool, PipError>;
+    /// Whether `relationship` is stored.
+    fn exists(&self, relationship: &Relationship) -> Result<bool, PipError>;
 
-    /// All tuples linking `subject` to `object`, whatever the relation.
-    fn tuples_for_subject_object(
+    /// All relationships linking `subject` to `object`, whatever the relation.
+    fn relationships_for_subject_object(
         &self,
         subject: &str,
         object: &str,
-    ) -> Result<Vec<RelationTuple>, PipError>;
+    ) -> Result<Vec<Relationship>, PipError>;
 
     /// Objects on which `subject` holds `relation`.
     fn objects_for_subject_relation(
@@ -67,9 +69,9 @@ pub trait RelationshipStore: Send + Sync {
         relation: &Relation,
     ) -> Result<Vec<String>, PipError>;
 
-    /// Store `tuple` (idempotent).
-    fn write(&self, tuple: RelationTuple) -> Result<(), PipError>;
+    /// Store `relationship` (idempotent).
+    fn write(&self, relationship: Relationship) -> Result<(), PipError>;
 
-    /// Remove `tuple` (no-op if absent).
-    fn delete(&self, tuple: &RelationTuple) -> Result<(), PipError>;
+    /// Remove `relationship` (no-op if absent).
+    fn delete(&self, relationship: &Relationship) -> Result<(), PipError>;
 }

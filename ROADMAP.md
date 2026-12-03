@@ -7,6 +7,20 @@ Phases are sequential within a track; cross-track dependencies are stated with *
 
 ---
 
+## Crates
+
+| Crate | Role | Pure |
+|-------|------|------|
+| `iam-pip` | PIP contracts: traits and value types | yes, zero deps beyond `thiserror`/`chrono` |
+| `iam-pdp` | PDP contracts and engines | yes |
+| `iam-pip-memory` | In-memory backend, one type per contract | no, and deliberately so |
+| `iam-pip-conformance` | Suite every backend must pass (not published) | n/a |
+
+A future `iam-pip-postgres` slots in beside `iam-pip-memory` and implements the same harnesses, so
+it inherits the conformance suite without writing a single assertion of its own.
+
+---
+
 ## Delivery Order
 
 `iam-pip` comes first. Every `iam-pdp` authorization engine (D2) and the token and authentication
@@ -32,8 +46,10 @@ D0 ─► D1 ─► D2 ─────►D3 ─► D4 ─► D5 ─► … ─�
 
 These apply to every crate in the workspace.
 
-**Purity.** No crate performs I/O, system calls, or allocation beyond what `std` requires for owned
-types. Every external concern (storage, network, clock) crosses the boundary through a trait.
+**Purity.** `iam-pip` and `iam-pdp` perform no I/O, system calls, or allocation beyond what `std`
+requires for owned types. Every external concern (storage, network, clock) crosses the boundary
+through a trait. Backend crates (`iam-pip-memory`, later `iam-pip-postgres`) sit on the far side of
+that boundary and are exempt: implementing a contract is their whole purpose.
 
 **Trait-driven.** There is exactly one way to plug in a capability: implement a trait. No
 builder magic that bypasses the type system, no `Box<dyn Any>`, no stringly-typed registries.
@@ -53,9 +69,11 @@ below it before the authorizer is even consulted.
 
 ## Out of Scope
 
-The following will never be part of this workspace, regardless of demand:
+The following will never be part of **`iam-pip` or `iam-pdp`**, regardless of demand. They may
+live in a separate backend crate, which is not bound by the Purity principle:
 
-- Concrete database drivers or ORM integration (PIP implementations live in the integrator's code)
+- Concrete database drivers or ORM integration (amended: a backend crate such as
+  `iam-pip-postgres` may carry one; `iam-pip` itself stays dependency-free)
 - Concrete HTTP framework extractors (axum, actix-web, etc.)
 - Built-in cryptographic primitive implementations
 - JWT / PASETO parsing (users bring their own library)
@@ -116,8 +134,8 @@ Each decision blocks the tasks listed in "Blocks". "Rec." is the proposed defaul
 | ✅ P1-D10 | `Rewrite` (computed relations) is schema evaluated by the PDP, not data. | (a) keep in `iam-pip`<br>(b) move to `iam-pdp::authz::rebac` | **Decided:** (b). `Rewrite` is schema, not data | T7 |
 | ✅ P1-D11 | ReBAC userset subjects (`group:eng#member`). | (a) subject is an opaque string, convention documented<br>(b) `Subject` enum now | **Decided:** (a) for P1 — the convention is documented, not typed. Revisit in D2 | T7 |
 | ✅ P1-D12 | PBAC: who matches `resource`/`action`? | (a) repository returns exact matches<br>(b) repository may return a superset; the PDP does final matching | **Decided:** (b). The repository may return a superset; the `*` wildcard semantics are owned by `iam-pdp`, and the returned order is the evaluation order | T8 |
-| ✅ P1-D13 | Freezing structs (`Role`, `Policy`, `RelationTuple`) while D2 may need more fields. | (a) public fields, adding one is breaking<br>(b) `#[non_exhaustive]` + constructors | **Decided:** hybrid. Structs `#[non_exhaustive]` + `new()`/`with_*`; enums stay exhaustive so `iam-pdp` gets a compile error on new variants (a new variant is a minor bump before 1.0) | T2–T8 |
-| ✅ P1-D14 | Name and scope of the in-memory feature. | `memory` in `iam-pip`; `iam-pdp/memory` enables `iam-pip/memory` | **Decided:** as stated. `MemoryRelationshipStore` moves from `iam-pdp` to `iam-pip` in T9 | T9 |
+| ✅ P1-D13 | Freezing structs (`Role`, `Policy`, `Relationship`) while D2 may need more fields. | (a) public fields, adding one is breaking<br>(b) `#[non_exhaustive]` + constructors | **Decided:** hybrid. Structs `#[non_exhaustive]` + `new()`/`with_*`; enums stay exhaustive so `iam-pdp` gets a compile error on new variants (a new variant is a minor bump before 1.0) | T2–T8 |
+| ✅ P1-D14 | Name and scope of the in-memory backend. | (a) `memory` feature inside `iam-pip`<br>(b) a separate crate per backend | **Decided:** (b), reversing the initial recommendation. One crate per backend (`iam-pip-memory`, later `iam-pip-postgres`), so `iam-pip` keeps zero dependencies and the Purity principle survives the first SQL driver. One type per contract, filled through inherent methods. `iam-pdp`'s `memory` feature pulls `dep:iam-pip-memory` and re-exports `MemoryRelationshipStore` | T9 |
 
 #### Tasks
 
@@ -127,13 +145,13 @@ Each decision blocks the tasks listed in "Blocks". "Rec." is the proposed defaul
 | ✅ T1 | Apply P1-D1: `rust-version = 1.94`, edition 2024 (resolver 3), `thiserror` with `std`. | `cargo +<MSRV> check --workspace --all-features` passes | P1-D1 |
 | ✅ T2 | Rework `PipError` (P1-D2, P1-D3, P1-D13); add `EntityKind`. Update `From<PipError> for IamError` in `iam-pdp` so each entity maps to its own variant (`RoleNotFound`, `PolicyNotFound`, …). Adds `IamError::ResourceNotFound`. | Unit test in `iam-pdp` covers every mapping | P1-D2, P1-D3, P1-D13 |
 | ✅ T3 | Finalize `AttributeValue` / `Attributes` (P1-D4, P1-D13). Document the NaN rule for `Equals` and that ordering conditions are integer-only (see D2). Note: nothing in `iam-pdp` matches on `AttributeValue` today, so "new match arms" proves nothing on its own. | A unit test builds every variant and reads it back through `Attributes`; `cargo check --workspace --all-features` is clean | P1-D4 |
-| T4 | Apply P1-D5: associated ID types on the traits, bound by `Clone + Eq + Hash + Display`; make `Role<R>` and `RelationTuple<Rel>` generic, with no bounds on the struct declarations. `RebacEngine`'s `Authorizer` impl is bounded to `S: RelationshipStore<Relation = Action>`, since `AccessRequest::action` is a `String` and nothing can turn it into an arbitrary `S::Relation` — a store with another relation type keeps `check()` but gets no `Authorizer`, so it cannot go into a `CompositePdp`. `RoleHierarchy` is made generic here and removed in T5. P1-D6 is deferred, so the `&str` sweep and the blanket impls are not in this task. | `iam-pip` and `iam-pdp` compile; a compile-time test pins each trait as `dyn Trait` with its associated types spelled out | P1-D5 |
+| T4 | Apply P1-D5: associated ID types on the traits, bound by `Clone + Eq + Hash + Display`; make `Role<R>` and `Relationship<Rel>` generic, with no bounds on the struct declarations. `RebacEngine`'s `Authorizer` impl is bounded to `S: RelationshipStore<Relation = Action>`, since `AccessRequest::action` is a `String` and nothing can turn it into an arbitrary `S::Relation` — a store with another relation type keeps `check()` but gets no `Authorizer`, so it cannot go into a `CompositePdp`. `RoleHierarchy` is made generic here and removed in T5. P1-D6 is deferred, so the `&str` sweep and the blanket impls are not in this task. | `iam-pip` and `iam-pdp` compile; a compile-time test pins each trait as `dyn Trait` with its associated types spelled out | P1-D5 |
 | T5 | RBAC: apply P1-D7 — remove the `RoleHierarchy` trait; document that `get_permissions_for` returns direct permissions only. The `resource:action` convention is dropped: P1-D5 makes `Permission` the integrator's type, which cannot carry a string convention. | `RbacEngine` in `iam-pdp` compiles against the new trait | T4, P1-D7 |
 | T6 | ABAC: apply P1-D8; document `NotFound` vs empty map. | Trait and docs merged | T2, T4, P1-D8 |
 | T7 | ReBAC: apply P1-D9, P1-D10, P1-D11; move `Rewrite` to `iam-pdp` if (b). | `RebacEngine` compiles; `iam-pip` has no write methods if (c) | T4, P1-D9..D11 |
 | T8 | PBAC: apply P1-D12; document ordering (returned order = evaluation order) and superset semantics. | `PbacEngine` compiles | T4, P1-D12 |
-| T9 | `memory` feature: one implementation per trait (`RwLock`-backed, filled with inherent methods). Move `MemoryRelationshipStore` from `iam-pdp`; make `iam-pdp/memory` enable `iam-pip/memory`. | `iam-pdp` uses `iam_pip::memory::*`; no PIP store left in `iam-pdp/src/memory` | T5–T8, P1-D14 |
-| T10 | Tests in `iam-pip`: positive and negative per memory impl. Tests in `iam-pdp`: each engine turns a failing store into `Deny` or `Err`, using a test-only `FailingStore`. | `cargo test --workspace --all-features` covers every trait method | T9 |
+| ✅ T9 | `iam-pip-memory` crate: one `RwLock`-backed type per contract (`MemoryPolicyStore`, `MemoryAttributeProvider`, `MemoryRelationshipStore`, `MemoryPolicyRepository`), filled through inherent methods. `MemoryRelationshipStore` moved out of `iam-pdp`, whose `memory` feature now pulls `dep:iam-pip-memory` and re-exports it. **Pulled forward, ahead of T5–T8:** the stores will be rewritten as those tasks change the contracts, which is the price of having a real consumer of the API from now on. | No PIP store left in `iam-pdp/src/memory` | P1-D14 |
+| ✅ T10 (part) | `iam-pip-conformance` crate: one suite per contract, each driven by a harness the backend implements, so every backend is held to the same promises. Replayed against `iam-pip-memory` in `crates/iam-pip-conformance/tests/memory.rs`. **Still open:** the `FailingStore` half — each `iam-pdp` engine must turn a store error into `Deny` or `Err`. | Conformance green for every backend; `FailingStore` tests still to write | T9 |
 | T11 | Docs: `#![deny(missing_docs)]`; doc example per trait; `#![doc = include_str!("../README.md")]` so the README example is a doctest; update `docs/authz/{rbac,abac,rebac,pbac}.md` code snippets to the real `iam_pip` / `iam_pdp` paths. | `cargo test --doc` and `cargo doc` with warnings denied pass | T5–T9 |
 | T12 | Release: put `version` back on the `iam-pip` workspace dependency (needed to publish `iam-pdp`); check that the `iam-pip` name is free on crates.io; add `CHANGELOG.md`; `cargo publish --dry-run -p iam-pip`; tag `iam-pip-v0.1.0`. | Dry run passes; publishing is a separate go/no-go | T0–T11 |
 

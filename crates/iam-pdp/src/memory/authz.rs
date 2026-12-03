@@ -5,7 +5,6 @@ use std::sync::Mutex;
 
 use crate::authz::{AccessRequest, Authorizer, Decision};
 use crate::error::IamError;
-use iam_pip::PipError;
 
 // ---------------------------------------------------------------------------
 // MemoryRbacEngine
@@ -171,116 +170,10 @@ impl Authorizer for MemoryAbacEngine {
 }
 
 // ---------------------------------------------------------------------------
-// MemoryRelationshipStore + MemoryRebacEngine
+// Relationship store
 // ---------------------------------------------------------------------------
 
-use iam_pip::rebac::{RelationTuple, RelationshipStore};
-
-/// In-memory relationship store for ReBAC testing.
-#[derive(Debug, Default)]
-pub struct MemoryRelationshipStore {
-    tuples: Mutex<Vec<RelationTuple>>,
-}
-
-impl MemoryRelationshipStore {
-    /// Create an empty store.
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    /// Pre-populate a relation tuple.
-    pub fn add(
-        &self,
-        subject: impl Into<String>,
-        relation: impl Into<String>,
-        object: impl Into<String>,
-    ) -> Result<(), PipError> {
-        let tuple = RelationTuple::new(subject, relation, object);
-        let mut guard = self
-            .tuples
-            .lock()
-            .map_err(|_| PipError::Internal("tuples lock poisoned".into()))?;
-        if !guard.contains(&tuple) {
-            guard.push(tuple);
-        }
-        Ok(())
-    }
-}
-
-impl RelationshipStore for MemoryRelationshipStore {
-    fn exists(&self, tuple: &RelationTuple) -> Result<bool, PipError> {
-        let guard = self
-            .tuples
-            .lock()
-            .map_err(|_| PipError::Internal("tuples lock poisoned".into()))?;
-        Ok(guard.contains(tuple))
-    }
-
-    fn tuples_for_subject_object(
-        &self,
-        subject: &str,
-        object: &str,
-    ) -> Result<Vec<RelationTuple>, PipError> {
-        let guard = self
-            .tuples
-            .lock()
-            .map_err(|_| PipError::Internal("tuples lock poisoned".into()))?;
-        Ok(guard
-            .iter()
-            .filter(|t| t.subject == subject && t.object == object)
-            .cloned()
-            .collect())
-    }
-
-    fn objects_for_subject_relation(
-        &self,
-        subject: &str,
-        relation: &String,
-    ) -> Result<Vec<String>, PipError> {
-        let guard = self
-            .tuples
-            .lock()
-            .map_err(|_| PipError::Internal("tuples lock poisoned".into()))?;
-        Ok(guard
-            .iter()
-            .filter(|t| t.subject == subject && &t.relation == relation)
-            .map(|t| t.object.clone())
-            .collect())
-    }
-
-    fn subjects_for_object_relation(
-        &self,
-        object: &str,
-        relation: &String,
-    ) -> Result<Vec<String>, PipError> {
-        let guard = self
-            .tuples
-            .lock()
-            .map_err(|_| PipError::Internal("tuples lock poisoned".into()))?;
-        Ok(guard
-            .iter()
-            .filter(|t| t.object == object && &t.relation == relation)
-            .map(|t| t.subject.clone())
-            .collect())
-    }
-
-    fn write(&self, tuple: RelationTuple) -> Result<(), PipError> {
-        let mut guard = self
-            .tuples
-            .lock()
-            .map_err(|_| PipError::Internal("tuples lock poisoned".into()))?;
-        if !guard.contains(&tuple) {
-            guard.push(tuple);
-        }
-        Ok(())
-    }
-
-    fn delete(&self, tuple: &RelationTuple) -> Result<(), PipError> {
-        let mut guard = self
-            .tuples
-            .lock()
-            .map_err(|_| PipError::Internal("tuples lock poisoned".into()))?;
-        guard.retain(|t| t != tuple);
-        Ok(())
-    }
-}
+// The in-memory `RelationshipStore` lives in `iam-pip-memory`, next to the
+// other PIP backends, and is re-exported here so `iam-pdp`'s `memory` feature
+// keeps offering it.
+pub use iam_pip_memory::MemoryRelationshipStore;

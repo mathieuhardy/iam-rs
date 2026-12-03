@@ -2,7 +2,7 @@
 
 /// The credential a caller presents to prove their identity.
 ///
-/// Each variant maps to a different authentication method. An [`Authenticator`]
+/// Each variant maps to a different authentication method. An [`Authenticator`][crate::auth::Authenticator]
 /// implementation declares which variants it [`accepts`][crate::auth::Authenticator::accepts].
 #[derive(Debug, Clone)]
 pub enum Credential {

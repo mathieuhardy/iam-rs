@@ -32,7 +32,7 @@ impl CompositePdp {
     }
 
     /// Add a sub-authorizer.
-    pub fn add(mut self, authorizer: impl Authorizer + 'static) -> Self {
+    pub fn add_authorizer(mut self, authorizer: impl Authorizer + 'static) -> Self {
         self.authorizers.push(Box::new(authorizer));
         self
     }
@@ -81,6 +81,7 @@ impl Authorizer for CompositePdp {
                 )
             }
 
+            #[allow(clippy::never_loop)] // TODO: to be removed
             CombiningAlgorithm::FirstApplicable => {
                 for auth in &self.authorizers {
                     let d = auth.authorize(request);

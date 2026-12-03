@@ -35,6 +35,7 @@ impl<R: PolicyRepository> PbacEngine<R> {
 }
 
 impl<R: PolicyRepository + Send + Sync> super::Authorizer for PbacEngine<R> {
+    #[allow(clippy::never_loop)] // TODO: to be removed
     fn authorize(&self, request: &AccessRequest) -> Decision {
         let policies = match self
             .repository

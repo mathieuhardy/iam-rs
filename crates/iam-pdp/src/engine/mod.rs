@@ -324,14 +324,13 @@ impl IamEngine {
     fn authenticate_credential(&self, credential: &Credential) -> Result<AuthContext, IamError> {
         for authenticator in &self.authenticators {
             if authenticator.accepts(credential) {
-                let ctx = authenticator.authenticate(credential).map_err(|e| {
+                let ctx = authenticator.authenticate(credential).inspect_err(|e| {
                     #[cfg(feature = "audit")]
                     {
                         let mut event = AuditEvent::new(AuditEventKind::LoginFailure, 0);
                         event.metadata.insert("error".into(), e.to_string());
                         self.audit(event);
                     }
-                    e
                 })?;
 
                 // Assurance check.

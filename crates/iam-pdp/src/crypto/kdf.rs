@@ -41,7 +41,7 @@ pub trait KeyDerivation: Send + Sync {
 
     /// Hash a password, returning a PHC-format string (includes algorithm and parameters).
     ///
-    /// The returned string can be stored directly and later passed to [`verify_password`].
+    /// The returned string can be stored directly and later passed to [`verify_password`][Self::verify_password].
     fn hash_password(&self, password: &str) -> Result<String, IamError>;
 
     /// Verify a plaintext `password` against a stored PHC-format `hash`.

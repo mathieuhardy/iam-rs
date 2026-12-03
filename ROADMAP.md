@@ -123,7 +123,7 @@ Each decision blocks the tasks listed in "Blocks". "Rec." is the proposed defaul
 
 | ID | Task | Done when | Depends on |
 |----|------|-----------|------------|
-| T0 | `git init`, push to the GitHub repo, add a CI workflow: fmt, clippy `-D warnings`, test, `cargo +<MSRV> check`, `cargo doc` with warnings denied. Also closes the remaining D0 item. | CI is green on `main` | — |
+| T0 | CI workflow (`.github/workflows/ci.yml`, on PR and push to `main`): `cargo fmt --check`, clippy `-D warnings`, `cargo nextest` + doctests, `cargo doc` with warnings denied, `cargo check` on the MSRV read from `Cargo.toml`. Also closes the remaining D0 item. Status: workflow written; jobs red until the existing fmt/clippy/doc/example issues and P1-D1 are fixed. | CI is green on `main` | — |
 | T1 | Apply P1-D1: set `rust-version`, `thiserror` features, and `#![no_std]` + `alloc` if (b). | `cargo +<MSRV> check --workspace --all-features` passes | P1-D1 |
 | T2 | Rework `PipError` (P1-D2, P1-D3, P1-D13); add `EntityKind`. Update `From<PipError> for IamError` in `iam-pdp` so each entity maps to its own variant (`RoleNotFound`, `PolicyNotFound`, …). | Unit test in `iam-pdp` covers every mapping | P1-D2, P1-D3, P1-D13 |
 | T3 | Finalize `AttributeValue` / `Attributes` (P1-D4, P1-D13). | `iam-pdp` compiles unchanged apart from new match arms | P1-D4 |

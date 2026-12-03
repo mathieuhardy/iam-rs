@@ -5,13 +5,16 @@ use std::sync::RwLock;
 use iam_pip::PipError;
 use iam_pip::rebac::{Relation, Relationship, RelationshipStore};
 
+type Subject = String;
+type Object = String;
+
 /// In-memory relation relationship store.
 ///
 /// Holds relationships in insertion order; lookups are linear scans, which is fine
 /// for the sizes this backend is meant for.
 #[derive(Debug, Default)]
 pub struct MemoryRelationshipStore {
-    relationships: RwLock<Vec<Relationship>>,
+    relationships: RwLock<Vec<Relationship<Subject, Object>>>,
 }
 
 impl MemoryRelationshipStore {
@@ -40,7 +43,7 @@ impl MemoryRelationshipStore {
     }
 
     /// Remove a relationship. Removing an absent relationship is a no-op.
-    pub fn remove(&self, relationship: &Relationship) {
+    pub fn remove(&self, relationship: &Relationship<Subject, Object>) {
         let mut guard = self
             .relationships
             .write()
@@ -50,7 +53,13 @@ impl MemoryRelationshipStore {
 }
 
 impl RelationshipStore for MemoryRelationshipStore {
-    fn exists(&self, relationship: &Relationship) -> Result<bool, PipError> {
+    type Subject = Subject;
+    type Object = Object;
+
+    fn exists(
+        &self,
+        relationship: &Relationship<Self::Subject, Self::Object>,
+    ) -> Result<bool, PipError> {
         let guard = self.relationships.read().unwrap_or_else(|e| e.into_inner());
         Ok(guard.contains(relationship))
     }
@@ -59,7 +68,7 @@ impl RelationshipStore for MemoryRelationshipStore {
         &self,
         subject: &str,
         object: &str,
-    ) -> Result<Vec<Relationship>, PipError> {
+    ) -> Result<Vec<Relationship<Self::Subject, Self::Object>>, PipError> {
         let guard = self.relationships.read().unwrap_or_else(|e| e.into_inner());
 
         let relationships = guard
@@ -75,7 +84,7 @@ impl RelationshipStore for MemoryRelationshipStore {
         &self,
         subject: &str,
         relation: &Relation,
-    ) -> Result<Vec<String>, PipError> {
+    ) -> Result<Vec<Self::Object>, PipError> {
         let guard = self.relationships.read().unwrap_or_else(|e| e.into_inner());
 
         let objects = guard
@@ -91,7 +100,7 @@ impl RelationshipStore for MemoryRelationshipStore {
         &self,
         object: &str,
         relation: &Relation,
-    ) -> Result<Vec<String>, PipError> {
+    ) -> Result<Vec<Self::Subject>, PipError> {
         let guard = self.relationships.read().unwrap_or_else(|e| e.into_inner());
 
         let subjets = guard
@@ -103,7 +112,10 @@ impl RelationshipStore for MemoryRelationshipStore {
         Ok(subjets)
     }
 
-    fn write(&self, relationship: Relationship) -> Result<(), PipError> {
+    fn write(
+        &self,
+        relationship: Relationship<Self::Subject, Self::Object>,
+    ) -> Result<(), PipError> {
         self.add(
             relationship.subject,
             relationship.relation,
@@ -112,7 +124,10 @@ impl RelationshipStore for MemoryRelationshipStore {
         Ok(())
     }
 
-    fn delete(&self, relationship: &Relationship) -> Result<(), PipError> {
+    fn delete(
+        &self,
+        relationship: &Relationship<Self::Subject, Self::Object>,
+    ) -> Result<(), PipError> {
         self.remove(relationship);
         Ok(())
     }

@@ -4,6 +4,7 @@
 //! which may delegate to other engines (RBAC, ABAC, ReBAC).
 
 use super::{AccessRequest, Decision};
+use crate::identity::{Action, ResourceId};
 
 pub use iam_pip::pbac::{Policy, PolicyEffect, PolicyRepository};
 
@@ -34,7 +35,11 @@ impl<R: PolicyRepository> PbacEngine<R> {
     }
 }
 
-impl<R: PolicyRepository + Send + Sync> super::Authorizer for PbacEngine<R> {
+impl<R: PolicyRepository<Resource = ResourceId, Action = Action> + Send + Sync> super::Authorizer
+    for PbacEngine<R>
+where
+    R::PolicyId: std::fmt::Display,
+{
     #[allow(clippy::never_loop)] // TODO: to be removed
     fn authorize(&self, request: &AccessRequest) -> Decision {
         let policies = match self

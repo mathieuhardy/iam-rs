@@ -32,7 +32,7 @@ pub mod fixture {
 /// | `allow-any-read` | `*` | `*` | Allow |
 pub trait PolicyRepositoryHarness {
     /// The repository under test.
-    type Repository: PolicyRepository;
+    type Repository: PolicyRepository<PolicyId = String, Resource = String, Action = String>;
 
     /// A repository filled with the fixture above.
     fn repository() -> Self::Repository;
@@ -48,7 +48,10 @@ pub fn run<H: PolicyRepositoryHarness>() {
 
     // Check READ access
     let reads = repo
-        .get_applicable(fixture::DOC_RESOURCE, fixture::READ_ACTION)
+        .get_applicable(
+            &fixture::DOC_RESOURCE.to_string(),
+            &fixture::READ_ACTION.to_string(),
+        )
         .expect("get_applicable must succeed");
 
     let ids: Vec<&str> = reads.iter().map(|p| p.id.as_str()).collect();
@@ -63,7 +66,10 @@ pub fn run<H: PolicyRepositoryHarness>() {
 
     // Check WRITE access
     let writes = repo
-        .get_applicable(fixture::DOC_RESOURCE, fixture::WRITE_ACTION)
+        .get_applicable(
+            &fixture::DOC_RESOURCE.to_string(),
+            &fixture::WRITE_ACTION.to_string(),
+        )
         .expect("get_applicable must succeed");
 
     let ids: Vec<&str> = writes.iter().map(|p| p.id.as_str()).collect();
@@ -83,7 +89,10 @@ pub fn run<H: PolicyRepositoryHarness>() {
 
     // Check resource mismatch
     let other = repo
-        .get_applicable(fixture::MISSING_RESOURCE, fixture::READ_ACTION)
+        .get_applicable(
+            &fixture::MISSING_RESOURCE.to_string(),
+            &fixture::READ_ACTION.to_string(),
+        )
         .expect("get_applicable must succeed");
 
     let ids: Vec<&str> = other.iter().map(|p| p.id.as_str()).collect();
@@ -97,7 +106,10 @@ pub fn run<H: PolicyRepositoryHarness>() {
 
     // Check unmatched action
     let none = repo
-        .get_applicable(fixture::MISSING_RESOURCE, fixture::MISSING_ACTION)
+        .get_applicable(
+            &fixture::MISSING_RESOURCE.to_string(),
+            &fixture::MISSING_ACTION.to_string(),
+        )
         .expect("an unmatched request ios not an error");
 
     let ids: Vec<&str> = none.iter().map(|p| p.id.as_str()).collect();

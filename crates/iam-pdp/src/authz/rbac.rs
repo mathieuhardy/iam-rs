@@ -1,9 +1,8 @@
 //! Role-Based Access Control engine (feature = "authz-rbac").
 
 use crate::error::IamError;
-use crate::identity::PrincipalId;
 
-pub use iam_pip::rbac::{Permission, PolicyStore, Role, RoleHierarchy};
+pub use iam_pip::rbac::{PolicyStore, Role, RoleHierarchy};
 
 /// An RBAC authorization engine backed by a [`PolicyStore`].
 ///
@@ -23,9 +22,12 @@ impl<Store: PolicyStore> RbacEngine<Store> {
     /// Return `true` if `principal_id` has `permission` through any of their roles.
     pub fn has_permission(
         &self,
-        principal_id: &PrincipalId,
-        permission: &Permission,
-    ) -> Result<bool, IamError> {
+        principal_id: &Store::PrincipalId,
+        permission: &Store::Permission,
+    ) -> Result<bool, IamError>
+    where
+        Store::Permission: PartialEq,
+    {
         let roles = self.store.get_roles_for(principal_id)?;
         for role in &roles {
             let perms = self.store.get_permissions_for(&role.id)?;
@@ -46,17 +48,22 @@ impl<Store: PolicyStore> RbacEngine<Store> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Permission, PolicyStore, RbacEngine, Role};
+    use super::{PolicyStore, RbacEngine, Role};
     use iam_pip::PipError;
 
     /// A store that picks `u64` as its role id, the way an integrator would.
     struct NumericStore;
 
     impl PolicyStore for NumericStore {
+        type PrincipalId = String;
         type RoleId = u64;
+        type Permission = String;
 
-        fn get_roles_for(&self, principal_id: &str) -> Result<Vec<Role<u64>>, PipError> {
-            match principal_id {
+        fn get_roles_for(
+            &self,
+            principal_id: &Self::PrincipalId,
+        ) -> Result<Vec<Role<u64>>, PipError> {
+            match principal_id.as_str() {
                 "alice" => Ok(vec![Role {
                     id: 1,
                     description: None,
@@ -66,7 +73,7 @@ mod tests {
             }
         }
 
-        fn get_permissions_for(&self, role_id: &u64) -> Result<Vec<Permission>, PipError> {
+        fn get_permissions_for(&self, role_id: &u64) -> Result<Vec<String>, PipError> {
             match role_id {
                 1 => Ok(vec!["documents:read".into()]),
                 2 => Ok(vec!["documents:admin".into()]),
@@ -87,7 +94,7 @@ mod tests {
         assert!(
             engine
                 .store
-                .get_roles_for("bob")
+                .get_roles_for(&"bob".to_string())
                 .expect("store ok")
                 .is_empty()
         );

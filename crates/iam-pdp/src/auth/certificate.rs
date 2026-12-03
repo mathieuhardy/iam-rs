@@ -1,7 +1,7 @@
 //! Client-certificate authentication traits (feature = "auth-certificate").
 
 use crate::error::IamError;
-use crate::identity::{context::AuthContext, PrincipalId};
+use crate::identity::{PrincipalId, context::AuthContext};
 
 /// Authenticates principals using X.509 client certificates.
 ///

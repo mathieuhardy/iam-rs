@@ -4,7 +4,7 @@
 //! a [`TokenValidator`] does the reverse.
 
 use crate::error::IamError;
-use crate::identity::{context::AuthContext, Timestamp};
+use crate::identity::{Timestamp, context::AuthContext};
 
 #[cfg(feature = "token-jwt")]
 pub mod jwt;

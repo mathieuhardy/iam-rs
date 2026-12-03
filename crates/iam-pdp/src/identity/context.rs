@@ -1,6 +1,6 @@
 //! Authentication context produced after a successful login.
 
-use crate::identity::{principal::Principal, Timestamp};
+use crate::identity::{Timestamp, principal::Principal};
 
 #[cfg(feature = "assurance")]
 use crate::assurance::AssuranceLevel;

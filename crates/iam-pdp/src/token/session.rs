@@ -1,7 +1,7 @@
 //! HTTP session management traits (feature = "token-session").
 
 use crate::error::IamError;
-use crate::identity::{context::AuthContext, PrincipalId, Timestamp};
+use crate::identity::{PrincipalId, Timestamp, context::AuthContext};
 use std::collections::HashMap;
 
 /// An opaque session identifier.

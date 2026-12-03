@@ -9,14 +9,14 @@ use std::sync::Mutex;
 
 use crate::error::IamError;
 use crate::identity::{
+    PrincipalId,
     context::{AuthContext, ClaimSet},
     principal::{Principal, PrincipalKind},
-    PrincipalId,
 };
 use crate::token::{
+    IssuedToken, TokenIssuer, TokenType, TokenValidator,
     apikey::{ApiKey, ApiKeyMetadata, ApiKeyStore},
     session::{SessionData, SessionId, SessionStore},
-    IssuedToken, TokenIssuer, TokenType, TokenValidator,
 };
 
 // ---------------------------------------------------------------------------

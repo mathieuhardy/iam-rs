@@ -109,18 +109,18 @@ impl MemoryRbacEngine {
 
         for role in roles {
             // Direct permissions.
-            if let Some(perms) = role_permissions.get(role) {
-                if perms.contains(permission) {
-                    return Ok(true);
-                }
+            if let Some(perms) = role_permissions.get(role)
+                && perms.contains(permission)
+            {
+                return Ok(true);
             }
             // Inherited permissions (one level of parent traversal).
             if let Some(parents) = role_parents.get(role) {
                 for parent in parents {
-                    if let Some(parent_perms) = role_permissions.get(parent) {
-                        if parent_perms.contains(permission) {
-                            return Ok(true);
-                        }
+                    if let Some(parent_perms) = role_permissions.get(parent)
+                        && parent_perms.contains(permission)
+                    {
+                        return Ok(true);
                     }
                 }
             }
@@ -140,7 +140,7 @@ impl Authorizer for MemoryRbacEngine {
         for perm in &[&permission, &wildcard_resource, &wildcard_action, "*:*"] {
             match self.has_permission(&request.subject.id, perm) {
                 Ok(true) => {
-                    return Decision::allow_with_reason(format!("RBAC: role grants '{perm}'"))
+                    return Decision::allow_with_reason(format!("RBAC: role grants '{perm}'"));
                 }
                 Ok(false) => {}
                 Err(e) => return Decision::deny_with_reason(format!("RBAC error: {e}")),

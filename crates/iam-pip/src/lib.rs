@@ -29,5 +29,5 @@ pub mod pbac;
 pub mod rbac;
 pub mod rebac;
 
-pub use error::PipError;
+pub use error::{EntityKind, PipError};
 pub use types::{AttributeValue, Attributes};

@@ -21,13 +21,13 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+mod attributes;
 mod error;
-mod types;
 
 pub mod abac;
 pub mod pbac;
 pub mod rbac;
 pub mod rebac;
 
+pub use attributes::{AttributeValue, Attributes};
 pub use error::{EntityKind, PipError};
-pub use types::{AttributeValue, Attributes};

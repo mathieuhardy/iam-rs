@@ -107,7 +107,7 @@ Each decision blocks the tasks listed in "Blocks". "Rec." is the proposed defaul
 | ✅ P1-D1 | MSRV and `no_std`. `thiserror 2.0.21` needs Rust 1.77; with `default-features = false` it uses `core::error::Error` (Rust 1.81). The declared MSRV is 1.75. | (a) `std`, MSRV 1.77<br>(b) `no_std` + `alloc`, MSRV 1.81 | **Decided:** `std`, MSRV 1.94, edition 2024 | T1 |
 | ✅ P1-D2 | Shape of `PipError::NotFound`. Today `iam-pdp` maps every `NotFound` to `PrincipalNotFound`, even for a missing role or policy. | (a) keep `NotFound(String)`<br>(b) `NotFound { entity: EntityKind, id: String }` | **Decided:** (b), with `EntityKind = { Principal, Role, Policy, Resource }` — the minimum serving both this decision and P1-D8 | T2 |
 | ✅ P1-D3 | Should `PipError::BackendError` carry the backend's error as `source`? | (a) `String` (keeps `Clone`/`PartialEq`)<br>(b) `Box<dyn Error + Send + Sync>` (keeps the error chain, loses `Clone`/`PartialEq`) | **Decided:** (b). `IamError::BackendError` takes the same shape so the chain is not flattened at the boundary | T2 |
-| ✅ P1-D4 | `AttributeValue` variants and `Attributes` map type. | Variants: add `Float(f64)`? a timestamp variant? Map: `HashMap` or `BTreeMap` | **Decided:** add `Float(f64)`, no timestamp variant (timestamps are `Integer`, Unix seconds, like `iam_pdp::identity::Timestamp`); `Attributes` becomes a `BTreeMap` for deterministic iteration. `Float` rules out ever deriving `Eq`/`Hash` on `AttributeValue`; `Equals` against NaN never matches, document it | T3 |
+| ✅ P1-D4 | `AttributeValue` variants and `Attributes` map type. | Variants: add `Float(f64)`? a timestamp variant? Map: `HashMap` or `BTreeMap` | **Decided:** `AttributeValue` is `Boolean | Date | DateTime | Float | Integer | List | Object | String | Time`; `Attributes` becomes a `BTreeMap` for deterministic iteration. Temporal values get their own variants (`chrono` `NaiveDate` / `DateTime<Utc>` / `NaiveTime`), reversing the initial "timestamps as `Integer`" recommendation, and `Object` makes the enum recursive. `Float` rules out ever deriving `Eq`/`Hash`; `Equals` against NaN never matches. Consequence: `chrono` is a **public dependency** of `iam-pip`, so its next major release is a breaking change here | T3 |
 | ✅ P1-D5 | ID types (`RoleId`, `Permission`, `Relation`). | (a) `String` aliases (current, same as `iam-pdp`'s `PrincipalId`)<br>(b) newtypes<br>(c) associated types on the traits | **Decided:** (c). The ID type belongs to the integrator's storage, so each trait carries it as an associated type bound by `Clone + Eq + Hash + Display`. Applies to `RoleId`, `Permission` and `Relation`; `Role` and `RelationTuple` become generic over them. `Policy` is untouched (its `id`/`resource`/`action` are plain `String`). The `iam-pdp` engines are already generic over their store, so no new type parameter reaches them | T4 |
 | P1-D6 | Trait conventions. | IDs as `&str` everywhere (today some methods take `&String`); return `Vec`; all traits dyn-compatible; blanket impls for `&T`, `Box<T>`, `Arc<T>` | **Open — deferred.** Revisit once P1-D5's associated types are in place, since they decide what dyn-compatibility costs | T4 |
 | ✅ P1-D7 | RBAC role hierarchy: `Role::parent_roles` and `RoleHierarchy` are two sources of truth. | (a) keep `parent_roles`, remove `RoleHierarchy`<br>(b) remove `parent_roles`, keep `RoleHierarchy` | **Decided:** (a). The store returns direct parents; the PDP does traversal and cycle detection. The `RoleHierarchy` trait goes away | T5 |
@@ -241,9 +241,15 @@ example compiles for `Principal`, `Credential`, and `AuthContext`.
 **Objective:** Deliver the authorization layer: trait definitions and four memory-backed
 implementations covering the most common policy models.
 
-**Inherited from P1-D4:** `Condition::GreaterThan` / `LessThan` carry a `threshold: i64`, so an
-`AttributeValue::Float` can never satisfy an ordering condition and no compile error says so.
-Decide here whether the threshold widens or ordering stays integer-only.
+**Inherited from P1-D4:** `Condition::GreaterThan` / `LessThan` carry a `threshold: i64`, so
+`AttributeValue::Float`, `Date`, `DateTime` and `Time` can never satisfy an ordering condition and
+no compile error says so. All four are naturally ordered, and date ranges are a common ABAC rule
+("valid between"), so the gap is wider than `Float` alone. Decide here whether the threshold widens
+or ordering stays integer-only.
+
+**Also inherited:** `iam_pdp::identity::Timestamp` is a `u64` of Unix seconds while
+`RequestContext::timestamp` feeds attribute maps that now have a `DateTime` variant. Pick one
+encoding for request time.
 
 **Deliverable:** `crates/iam-pdp/src/authz/` module tree; `memory` feature enables `memory::authz::*`.
 

@@ -2,6 +2,8 @@
 
 use std::collections::BTreeMap;
 
+use chrono::{DateTime, NaiveDate, NaiveTime, Utc};
+
 /// A single attribute value attached to a subject, resource, or environment.
 ///
 /// This is the vocabulary an [`AttributeProvider`](crate::abac::AttributeProvider)
@@ -12,12 +14,16 @@ use std::collections::BTreeMap;
 ///
 /// # Conventions
 ///
-/// - **Timestamps** are [`Integer`](Self::Integer) holding Unix seconds, the
-///   same encoding as `iam_pdp::identity::Timestamp`. There is no dedicated
-///   variant.
-/// - **Ordering comparisons are integer-only.** [`Float`](Self::Float) is
-///   meant for equality and membership tests; a PDP ordering condition
-///   (`>`, `<`) operates on [`Integer`](Self::Integer).
+/// - **Temporal values** use [`Date`](Self::Date), [`Time`](Self::Time) or
+///   [`DateTime`](Self::DateTime). [`Integer`](Self::Integer) is a plain
+///   integer and does not double as a Unix-seconds timestamp.
+/// - **Ordering comparisons are integer-only.** A PDP ordering condition
+///   (`>`, `<`) carries an `i64` threshold, so [`Float`](Self::Float) and the
+///   three temporal variants are reachable through equality and membership
+///   tests only, even though all four are naturally ordered.
+/// - **[`Object`](Self::Object) nests without a depth limit**, as does
+///   [`List`](Self::List). A provider returning deeply nested values makes
+///   evaluation cost grow with depth.
 ///
 /// # Equality
 ///
@@ -30,18 +36,30 @@ pub enum AttributeValue {
     /// A boolean.
     Boolean(bool),
 
+    /// A date.
+    Date(NaiveDate),
+
+    /// A date with time.
+    DateTime(DateTime<Utc>),
+
     /// A floating-point number, for values an [`Integer`](Self::Integer)
     /// cannot hold exactly (risk scores, amounts, ratios).
     Float(f64),
 
-    /// A signed integer. Also carries timestamps, as Unix seconds.
+    /// A signed integer.
     Integer(i64),
 
     /// An ordered list of values.
     List(Vec<AttributeValue>),
 
+    /// An object of values.
+    Object(Attributes),
+
     /// A UTF-8 string.
     String(String),
+
+    /// A time.
+    Time(NaiveTime),
 }
 
 /// A named bag of attributes.
@@ -52,21 +70,39 @@ pub type Attributes = BTreeMap<String, AttributeValue>;
 
 #[cfg(test)]
 mod tests {
+    use chrono::{NaiveDate, NaiveTime};
+
     use super::{AttributeValue, Attributes};
 
     #[test]
     fn every_variant_survives_a_round_trip_through_attributes() {
+        let day = NaiveDate::from_ymd_opt(2026, 12, 3).expect("valid date");
+        let time = NaiveTime::from_hms_opt(13, 45, 0).expect("valid time");
+
         let values = [
             ("name", AttributeValue::String("alice".into())),
             ("clearance", AttributeValue::Integer(3)),
             ("risk", AttributeValue::Float(0.25)),
             ("active", AttributeValue::Boolean(true)),
+            ("hired_on", AttributeValue::Date(day)),
+            ("shift_start", AttributeValue::Time(time)),
+            (
+                "last_seen",
+                AttributeValue::DateTime(day.and_time(time).and_utc()),
+            ),
             (
                 "teams",
                 AttributeValue::List(vec![
                     AttributeValue::String("finance".into()),
                     AttributeValue::Integer(7),
                 ]),
+            ),
+            (
+                "device",
+                AttributeValue::Object(Attributes::from([
+                    ("os".to_string(), AttributeValue::String("linux".into())),
+                    ("managed".to_string(), AttributeValue::Boolean(true)),
+                ])),
             ),
         ];
 
@@ -92,6 +128,29 @@ mod tests {
 
         let keys: Vec<&str> = attrs.keys().map(String::as_str).collect();
         assert_eq!(keys, ["active", "clearance", "name", "risk", "teams"]);
+    }
+
+    #[test]
+    fn objects_nest_and_keep_their_own_key_order() {
+        let inner = Attributes::from([
+            ("os".to_string(), AttributeValue::String("linux".into())),
+            ("arch".to_string(), AttributeValue::String("x86_64".into())),
+        ]);
+        let nested = AttributeValue::Object(Attributes::from([(
+            "device".to_string(),
+            AttributeValue::Object(inner.clone()),
+        )]));
+
+        let AttributeValue::Object(outer) = &nested else {
+            panic!("expected an object");
+        };
+        let Some(AttributeValue::Object(device)) = outer.get("device") else {
+            panic!("expected a nested object under `device`");
+        };
+
+        assert_eq!(device, &inner);
+        let keys: Vec<&str> = device.keys().map(String::as_str).collect();
+        assert_eq!(keys, ["arch", "os"]);
     }
 
     #[test]

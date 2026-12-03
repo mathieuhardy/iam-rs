@@ -22,6 +22,7 @@
 #![warn(missing_docs)]
 
 mod attributes;
+mod entity;
 mod error;
 
 pub mod abac;
@@ -30,4 +31,5 @@ pub mod rbac;
 pub mod rebac;
 
 pub use attributes::{AttributeValue, Attributes};
-pub use error::{EntityKind, PipError};
+pub use entity::EntityKind;
+pub use error::PipError;

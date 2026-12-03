@@ -57,6 +57,10 @@ pub enum IamError {
     #[error("principal not found: {0}")]
     PrincipalNotFound(String),
 
+    /// A referenced resource does not exist.
+    #[error("resource not found: {0}")]
+    ResourceNotFound(String),
+
     /// A session could not be found by its identifier.
     #[error("session not found: {0}")]
     SessionNotFound(String),
@@ -102,20 +106,84 @@ pub enum IamError {
     ConfigurationError(String),
 
     /// A backend / storage operation failed.
+    ///
+    /// The underlying error is kept as the [`source`](std::error::Error::source),
+    /// so a chain started in a [`iam_pip`] backend survives the crossing.
     #[error("backend error: {0}")]
-    BackendError(String),
+    BackendError(#[source] Box<dyn std::error::Error + Send + Sync>),
 
     /// A catch-all for unexpected internal errors.
     #[error("internal error: {0}")]
     Internal(String),
 }
 
+impl IamError {
+    /// Build an [`IamError::BackendError`] from any backend error.
+    pub fn backend(source: impl Into<Box<dyn std::error::Error + Send + Sync>>) -> Self {
+        Self::BackendError(source.into())
+    }
+}
+
 impl From<iam_pip::PipError> for IamError {
     fn from(e: iam_pip::PipError) -> Self {
+        use iam_pip::{EntityKind, PipError};
+
         match e {
-            iam_pip::PipError::NotFound(s) => IamError::PrincipalNotFound(s),
-            iam_pip::PipError::BackendError(s) => IamError::BackendError(s),
-            iam_pip::PipError::Internal(s) => IamError::Internal(s),
+            PipError::NotFound { entity, id } => match entity {
+                EntityKind::Principal => IamError::PrincipalNotFound(id),
+                EntityKind::Role => IamError::RoleNotFound(id),
+                EntityKind::Policy => IamError::PolicyNotFound(id),
+                EntityKind::Resource => IamError::ResourceNotFound(id),
+            },
+            PipError::BackendError(source) => IamError::BackendError(source),
+            PipError::Internal(s) => IamError::Internal(s),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::IamError;
+    use iam_pip::{EntityKind, PipError};
+    use std::error::Error;
+
+    #[test]
+    fn not_found_maps_each_entity_kind_to_its_own_variant() {
+        for (kind, expected) in [
+            (EntityKind::Principal, "principal not found: alice"),
+            (EntityKind::Role, "role not found: alice"),
+            (EntityKind::Policy, "policy not found: alice"),
+            (EntityKind::Resource, "resource not found: alice"),
+        ] {
+            let err: IamError = PipError::not_found(kind, "alice").into();
+            assert_eq!(err.to_string(), expected, "kind {kind}");
+
+            // Exhaustive on purpose: adding an `EntityKind` variant must break
+            // this match until it is mapped in `From<PipError> for IamError`.
+            let mapped_to_own_variant = match kind {
+                EntityKind::Principal => matches!(err, IamError::PrincipalNotFound(_)),
+                EntityKind::Role => matches!(err, IamError::RoleNotFound(_)),
+                EntityKind::Policy => matches!(err, IamError::PolicyNotFound(_)),
+                EntityKind::Resource => matches!(err, IamError::ResourceNotFound(_)),
+            };
+            assert!(mapped_to_own_variant, "kind {kind} mapped to {err:?}");
+        }
+    }
+
+    #[test]
+    fn backend_error_keeps_its_source() {
+        let err: IamError = PipError::backend(std::io::Error::other("connection reset")).into();
+
+        assert!(matches!(err, IamError::BackendError(_)));
+        assert_eq!(err.to_string(), "backend error: connection reset");
+        assert_eq!(err.source().unwrap().to_string(), "connection reset");
+    }
+
+    #[test]
+    fn internal_maps_to_internal() {
+        let err: IamError = PipError::Internal("tuples lock poisoned".into()).into();
+
+        assert!(matches!(err, IamError::Internal(_)));
+        assert_eq!(err.to_string(), "internal error: tuples lock poisoned");
     }
 }

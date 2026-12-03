@@ -1,0 +1,110 @@
+[package]
+name = "iam-pdp"
+version = "0.0.1"
+description = "Policy Decision Point: trait-based IAM framework for web middleware integration"
+keywords = ["iam", "auth", "authentication", "authorization", "security"]
+categories = ["authentication", "web-programming"]
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+async-trait = { workspace = true, optional = true }
+iam-pip.workspace = true
+
+[features]
+default = []
+
+# --- Authentication methods ---
+auth-webauthn    = []   # FIDO2 / WebAuthn / CTAP
+auth-otp         = []   # HOTP / TOTP (RFC 4226 / RFC 6238)
+auth-certificate = []   # Client certificate / mTLS
+auth-risk        = []   # Risk-based / adaptive authentication
+
+# --- Authorization engines ---
+authz-rbac  = []   # Role-Based Access Control
+authz-abac  = []   # Attribute-Based Access Control
+authz-rebac = []   # Relationship-Based Access Control
+authz-pbac  = []   # Policy-Based Access Control (composes the others)
+
+# --- Token formats ---
+token-jwt      = []     # JWT / JWS / JWE (RFC 7515-7519)
+token-session  = []     # HTTP sessions / signed cookies
+token-apikey   = []     # API key management
+token-paseto   = []     # PASETO v3 / v4
+token-cwt      = []     # CBOR Web Token (RFC 8392)
+token-macaroon = []     # Macaroons (capability delegation)
+
+# --- SSO / Federation ---
+sso-oauth2  = []              # OAuth 2.0 (RFC 6749) + PKCE
+sso-oidc    = ["sso-oauth2"]  # OpenID Connect 1.0
+sso-saml    = []              # SAML 2.0
+sso-authzen = []              # OpenID AuthZEN
+sso-gnap    = []              # GNAP (Grant Negotiation and Authorization Protocol)
+
+# --- Workload identity ---
+workload-spiffe = []    # SPIFFE / SPIRE
+workload-mtls   = []    # Mutual TLS policy
+
+# --- PKI enrollment ---
+pki       = []          # Shared PKI types
+pki-acme  = ["pki"]    # ACME (RFC 8555)
+pki-cmp   = ["pki"]    # CMP (RFC 4210)
+pki-est   = ["pki"]    # EST (RFC 7030)
+pki-scep  = ["pki"]    # SCEP
+
+# --- Network authentication ---
+network-dot1x    = []   # IEEE 802.1X + EAP (TLS/TTLS/PEAP/FAST)
+network-radius   = []   # RADIUS (RFC 2865)
+network-kerberos = []   # Kerberos v5
+
+# --- Cryptographic primitives ---
+crypto              = []           # Base crypto traits
+crypto-postquantum  = ["crypto"]   # ML-KEM, ML-DSA, SLH-DSA (NIST PQC)
+
+# --- Cross-cutting concerns ---
+assurance     = []      # NIST SP 800-63 IAL / AAL / FAL
+lifecycle     = []      # Identity lifecycle (states, transitions)
+lifecycle-scim = ["lifecycle"]  # SCIM 2.0 provisioning (RFC 7644)
+audit         = []      # Audit event logging traits
+risk          = []      # Risk scoring framework
+
+# --- Runtime ---
+async = ["dep:async-trait"]  # Async variants of all boundary traits
+
+# --- In-memory implementations (testing only, NOT for production) ---
+memory = []
+
+# --- Convenience bundles ---
+web = [
+    "auth-webauthn", "auth-otp",
+    "authz-rbac", "authz-abac",
+    "token-jwt", "token-session", "token-apikey",
+    "sso-oidc",
+    "assurance", "audit",
+]
+enterprise = [
+    "web",
+    "sso-saml", "workload-spiffe", "workload-mtls",
+    "lifecycle-scim", "network-kerberos",
+]
+full = [
+    "enterprise",
+    "auth-certificate", "auth-risk",
+    "authz-rebac", "authz-pbac",
+    "token-paseto", "token-cwt", "token-macaroon",
+    "pki-acme", "pki-cmp", "pki-est", "pki-scep",
+    "network-dot1x", "network-radius",
+    "crypto", "crypto-postquantum",
+    "sso-authzen", "sso-gnap",
+    "risk",
+]
+
+[dev-dependencies]
+# No external dev-deps — all tests use the `memory` feature
+
+[[example]]
+name = "basic-web-middleware"
+required-features = ["web", "memory"]

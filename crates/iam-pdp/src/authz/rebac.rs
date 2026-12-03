@@ -1,0 +1,59 @@
+//! Relationship-Based Access Control engine (feature = "authz-rebac").
+//!
+//! Inspired by Google Zanzibar. Access decisions are based on relation tuples
+//! of the form `(subject, relation, object)`.
+
+use super::{AccessRequest, Decision};
+use crate::error::IamError;
+
+pub use iam_pip::rebac::{Relation, RelationTuple, RelationshipStore, Rewrite};
+
+/// A ReBAC authorization engine backed by a [`RelationshipStore`].
+pub struct RebacEngine<S: RelationshipStore> {
+    /// The relationship store.
+    pub store: S,
+    /// Rewrite rules that expand computed relations.
+    pub rewrites: Vec<Rewrite>,
+}
+
+impl<S: RelationshipStore> RebacEngine<S> {
+    /// Create a new engine.
+    pub fn new(store: S, rewrites: Vec<Rewrite>) -> Self {
+        Self { store, rewrites }
+    }
+
+    /// Return `true` if `subject` has `relation` on `object` (direct or computed).
+    pub fn check(
+        &self,
+        subject: &str,
+        relation: &Relation,
+        object: &str,
+    ) -> Result<bool, IamError> {
+        let direct = RelationTuple::new(subject, relation.clone(), object);
+        if self.store.exists(&direct)? {
+            return Ok(true);
+        }
+        // Expand rewrites: check if any base relation resolves the computed relation.
+        for rewrite in &self.rewrites {
+            if &rewrite.relation == relation {
+                for base in &rewrite.union_of {
+                    let base_tuple = RelationTuple::new(subject, base.clone(), object);
+                    if self.store.exists(&base_tuple)? {
+                        return Ok(true);
+                    }
+                }
+            }
+        }
+        Ok(false)
+    }
+}
+
+impl<S: RelationshipStore + Send + Sync> super::Authorizer for RebacEngine<S> {
+    fn authorize(&self, request: &AccessRequest) -> Decision {
+        match self.check(&request.subject.id, &request.action, &request.resource) {
+            Ok(true) => Decision::allow_with_reason("relationship tuple found"),
+            Ok(false) => Decision::deny_with_reason("no matching relationship tuple"),
+            Err(e) => Decision::deny_with_reason(format!("store error: {e}")),
+        }
+    }
+}

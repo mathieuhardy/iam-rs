@@ -35,7 +35,7 @@ impl PolicyStore for StaticStore {
     fn get_permissions_for(&self, role_id: &RoleId) -> Result<Vec<Permission>, PipError> {
         match role_id.as_str() {
             "reader" => Ok(vec!["documents:read".into()]),
-            _ => Err(PipError::NotFound(role_id.clone())),
+            _ => Err(PipError::not_found(EntityKind::Role, role_id)),
         }
     }
 }

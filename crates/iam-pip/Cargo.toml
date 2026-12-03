@@ -1,0 +1,13 @@
+[package]
+name = "iam-pip"
+version = "0.0.1"
+description = "Policy Information Point traits and shared types for the iam-rs ecosystem"
+keywords = ["iam", "authorization", "pip", "rbac", "abac"]
+categories = ["authentication"]
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+thiserror.workspace = true

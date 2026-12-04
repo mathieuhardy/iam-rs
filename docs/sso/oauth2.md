@@ -2,9 +2,13 @@
 
 ## What is it?
 
-**OAuth 2.0** (RFC 6749) is a **delegated authorization** protocol. It allows an application (the Client) to access protected resources on behalf of a user (the Resource Owner), without the user having to share their credentials with the application.
+**OAuth 2.0** (RFC 6749) is a **delegated authorization** protocol. It allows an application (the
+Client) to access protected resources on behalf of a user (the Resource Owner), without the user
+having to share their credentials with the application.
 
-OAuth 2.0 is often confused with authentication, but it is fundamentally an **authorization** protocol: it answers "is this application allowed to access these resources?", not "who is this user?". OpenID Connect (OIDC) adds the authentication layer on top of OAuth 2.0.
+OAuth 2.0 is often confused with authentication, but it is fundamentally an **authorization**
+protocol: it answers "is this application allowed to access these resources?", not "who is this
+user?". OpenID Connect (OIDC) adds the authentication layer on top of OAuth 2.0.
 
 Published in 2012, OAuth 2.0 is now universally adopted (Google, Facebook, GitHub, Stripe, etc.).
 
@@ -57,7 +61,8 @@ User              Client App          Auth Server         Resource Server
 
 ### PKCE (RFC 7636): protection for public clients
 
-Public clients (SPAs, mobile applications) cannot keep a `client_secret` secret. PKCE (Proof Key for Code Exchange) replaces the secret:
+Public clients (SPAs, mobile applications) cannot keep a `client_secret` secret. PKCE (Proof Key for
+Code Exchange) replaces the secret:
 
 ```
 Client generates:
@@ -135,13 +140,17 @@ User activates on their phone:
 
 ## Common problems and attacks
 
-**CSRF on redirect_uri**: an attacker forges a callback request with their own code. Protection: random `state` parameter and `HttpOnly` cookie.
+**CSRF on redirect_uri**: an attacker forges a callback request with their own code. Protection:
+random `state` parameter and `HttpOnly` cookie.
 
-**Token leakage in logs/referrer**: access tokens in URLs can leak. Always use fragments (`#`) or POST to transmit tokens.
+**Token leakage in logs/referrer**: access tokens in URLs can leak. Always use fragments (`#`) or
+POST to transmit tokens.
 
-**Open redirect**: if `redirect_uri` is not strictly validated, an attacker can redirect to their own site. Always validate `redirect_uri` against a strict allowlist.
+**Open redirect**: if `redirect_uri` is not strictly validated, an attacker can redirect to their
+own site. Always validate `redirect_uri` against a strict allowlist.
 
-**Refresh token rotation**: each use of the refresh token issues a new one. If the old one is reused, the token family is revoked (theft detection).
+**Refresh token rotation**: each use of the refresh token issues a new one. If the old one is
+reused, the token family is revoked (theft detection).
 
 ## In iam-pdp
 

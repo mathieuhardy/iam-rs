@@ -2,11 +2,16 @@
 
 ## What is it?
 
-**Attribute-Based Access Control** (ABAC) is an access control model in which authorization decisions are based on **attributes**: properties of the subject (user), the resource, the requested action, and the environment.
+**Attribute-Based Access Control** (ABAC) is an access control model in which authorization
+decisions are based on **attributes**: properties of the subject (user), the resource, the requested
+action, and the environment.
 
-Unlike RBAC, which reasons in terms of fixed roles, ABAC allows very fine-grained and contextual policies: "employees in the HR department can read the payslips of employees at their site, but only during business hours".
+Unlike RBAC, which reasons in terms of fixed roles, ABAC allows very fine-grained and contextual
+policies: "employees in the HR department can read the payslips of employees at their site, but only
+during business hours".
 
-The architectural reference is **XACML** (eXtensible Access Control Markup Language), an OASIS standard that defines the policy language, the architecture and the request/decision protocol.
+The architectural reference is **XACML** (eXtensible Access Control Markup Language), an OASIS
+standard that defines the policy language, the architecture and the request/decision protocol.
 
 ## How it works
 
@@ -79,7 +84,8 @@ Examples:
 
 ### AST-based conditions in iam-pdp
 
-`iam-pdp` does not implement a textual language parser (no XACML XML, no Rego, no CEL). Policies are built as an AST (Abstract Syntax Tree) directly in Rust. This provides:
+`iam-pdp` does not implement a textual language parser (no XACML XML, no Rego, no CEL). Policies are
+built as an AST (Abstract Syntax Tree) directly in Rust. This provides:
 - Compile-time type safety
 - No policy injection via strings
 - Maximum performance (no parsing at runtime)
@@ -88,7 +94,8 @@ Examples:
 
 - **Conditional access by department**: an employee only sees the documents of their department.
 - **Schedule-based access**: on-call technicians can access production systems only at night.
-- **Clearance-based access**: "CONFIDENTIAL" documents are only accessible to users with the matching clearance.
+- **Clearance-based access**: "CONFIDENTIAL" documents are only accessible to users with the
+  matching clearance.
 - **Data residency**: a country's data can only be accessed from that country.
 
 ## Key terms
@@ -96,11 +103,13 @@ Examples:
 - **Policy**: set of rules that describe the access conditions.
 - **Rule**: an individual rule with a condition and an effect.
 - **Effect**: result of a rule: `Permit` or `Deny`.
-- **Combining algorithm**: how to combine the effects of several rules (DenyOverrides, AllowOverrides...). See `docs/authz/combining-algorithms.md`.
+- **Combining algorithm**: how to combine the effects of several rules (DenyOverrides,
+  AllowOverrides...). See `docs/authz/combining-algorithms.md`.
 - **Policy Set**: set of policies with a combining algorithm.
 - **Obligation**: action to execute on Permit (e.g. log the access).
 - **Advice**: non-binding information returned with the decision.
-- **PIP attribute query**: request for additional attributes from an external source during evaluation.
+- **PIP attribute query**: request for additional attributes from an external source during
+  evaluation.
 
 ## In iam-pdp
 
@@ -168,6 +177,7 @@ let engine = IamEngine::builder()
 
 - [OASIS XACML 3.0](https://docs.oasis-open.org/xacml/3.0/xacml-3.0-core-spec-os-en.html)
 - [NIST SP 800-162 — Guide to ABAC](https://csrc.nist.gov/publications/detail/sp/800-162/final)
-- [NIST SP 800-205 — ABAC Standard for Enterprise Systems](https://csrc.nist.gov/publications/detail/sp/800-205/final)
+- [NIST SP 800-205 — ABAC Standard for Enterprise
+  Systems](https://csrc.nist.gov/publications/detail/sp/800-205/final)
 - [Open Policy Agent (OPA) — for comparison](https://www.openpolicyagent.org/)
 - [Google Cedar — for comparison](https://www.cedarpolicy.com/)

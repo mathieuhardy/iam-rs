@@ -2,9 +2,12 @@
 
 ## What is it?
 
-**OpenID Connect 1.0** is an **identity** layer built on top of OAuth 2.0. Where OAuth 2.0 answers "can this application access these resources?", OIDC answers "who is this user?".
+**OpenID Connect 1.0** is an **identity** layer built on top of OAuth 2.0. Where OAuth 2.0 answers
+"can this application access these resources?", OIDC answers "who is this user?".
 
-OIDC was published by the OpenID Foundation in 2014 and has become the modern authentication standard for the web. It is used by Google, Microsoft, Apple, Okta, Auth0 and practically all modern Identity Providers (IdP).
+OIDC was published by the OpenID Foundation in 2014 and has become the modern authentication
+standard for the web. It is used by Google, Microsoft, Apple, Okta, Auth0 and practically all modern
+Identity Providers (IdP).
 
 OIDC adds the following to OAuth 2.0:
 1. An **ID Token** (JWT) containing the user's identity information.
@@ -119,7 +122,9 @@ Client App                    OIDC Provider
 
 ### Implicit Flow (deprecated)
 
-The Implicit Flow returned tokens directly in the URL fragment (`#`) after authorization, without a code exchange. It is **deprecated** in the OAuth 2.0 Security BCP because tokens in the URL are exposed to browser history, server logs, and referrers.
+The Implicit Flow returned tokens directly in the URL fragment (`#`) after authorization, without a
+code exchange. It is **deprecated** in the OAuth 2.0 Security BCP because tokens in the URL are
+exposed to browser history, server logs, and referrers.
 
 **Do not use** for new projects. Use Authorization Code + PKCE.
 
@@ -134,7 +139,9 @@ GET https://auth.example.com/logout?
   &state=abc123
 ```
 
-**BackChannel Logout** (OIDC BackChannel Logout 1.0): the IdP notifies applications of a logout via a backend-to-backend HTTP call, without browser redirection. Useful for SSO where logging out of one app must log out of all of them.
+**BackChannel Logout** (OIDC BackChannel Logout 1.0): the IdP notifies applications of a logout via
+a backend-to-backend HTTP call, without browser redirection. Useful for SSO where logging out of one
+app must log out of all of them.
 
 ```
 IdP → App Backend :
@@ -148,7 +155,8 @@ IdP → App Backend :
 
 - **SSO (Single Sign-On)**: a single login for multiple applications.
 - **Social login**: "Sign in with Google/Microsoft/Apple".
-- **Identity federation**: an organization delegates authentication to an external IdP (Okta, Azure AD, Keycloak).
+- **Identity federation**: an organization delegates authentication to an external IdP (Okta, Azure
+  AD, Keycloak).
 - **B2B**: let enterprise customers sign in with their own IdP.
 
 ## Key terms
@@ -157,8 +165,10 @@ IdP → App Backend :
 - **RP (Relying Party)**: the application that trusts the IdP.
 - **ID Token**: JWT containing the user's identity. To be verified, not used as an access token.
 - **UserInfo Endpoint**: REST endpoint protected by the access token, returning the user's claims.
-- **Nonce**: random value included in the authorization request and in the ID Token. Protects against replay attacks.
-- **Subject Type**: `public` (same `sub` for all clients) or `pairwise` (different sub per client, for privacy).
+- **Nonce**: random value included in the authorization request and in the ID Token. Protects
+  against replay attacks.
+- **Subject Type**: `public` (same `sub` for all clients) or `pairwise` (different sub per client,
+  for privacy).
 
 ## In iam-pdp
 
@@ -210,6 +220,7 @@ let ctx = engine
 
 - [OpenID Connect Core 1.0](https://openid.net/specs/openid-connect-core-1_0.html)
 - [OpenID Connect Discovery 1.0](https://openid.net/specs/openid-connect-discovery-1_0.html)
-- [OpenID Connect BackChannel Logout 1.0](https://openid.net/specs/openid-connect-backchannel-1_0.html)
+- [OpenID Connect BackChannel Logout
+  1.0](https://openid.net/specs/openid-connect-backchannel-1_0.html)
 - [RFC 6749 — OAuth 2.0](https://www.rfc-editor.org/rfc/rfc6749)
 - [OAuth 2.0 Security BCP (RFC 9700)](https://www.rfc-editor.org/rfc/rfc9700)

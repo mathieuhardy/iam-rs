@@ -2,14 +2,17 @@
 
 ## What is it?
 
-**GNAP** (Grant Negotiation and Authorization Protocol) is an authorization protocol developed at the IETF as a potential successor to OAuth 2.0. RFC 9635 (GNAP Core) was published in 2024.
+**GNAP** (Grant Negotiation and Authorization Protocol) is an authorization protocol developed at
+the IETF as a potential successor to OAuth 2.0. RFC 9635 (GNAP Core) was published in 2024.
 
-GNAP does not aim to replace OAuth 2.0 overnight, but to address structural limitations that OAuth 2.0 cannot fix without breaking compatibility:
+GNAP does not aim to replace OAuth 2.0 overnight, but to address structural limitations that OAuth
+2.0 cannot fix without breaking compatibility:
 
 - OAuth 2.0 assumes the client can open a browser for redirects.
 - OAuth 2.0 natively supports only one access token per request.
 - OAuth 2.0 is hard to use for clients that do not control their own URI (IoT, CLI, shared devices).
-- OAuth 2.0 flows (Authorization Code, Implicit, Client Credentials...) are separate and incompatible.
+- OAuth 2.0 flows (Authorization Code, Implicit, Client Credentials...) are separate and
+  incompatible.
 
 GNAP unifies all of this in a single negotiation protocol.
 
@@ -56,7 +59,8 @@ POST /tx
 }
 ```
 
-The AS can respond immediately (if the grant can be issued without interaction) or request an interaction:
+The AS can respond immediately (if the grant can be issued without interaction) or request an
+interaction:
 
 ```
 AS → Client :
@@ -149,11 +153,13 @@ GNAP supports clients that cannot receive redirects:
 - **GNAP Resource Servers**: draft in progress.
 - **GNAP Multi-Party**: multi-party support under discussion.
 
-GNAP is an emerging technology. OAuth 2.0 remains the dominant standard. GNAP adoption will depend on support from the major Identity Providers.
+GNAP is an emerging technology. OAuth 2.0 remains the dominant standard. GNAP adoption will depend
+on support from the major Identity Providers.
 
 ## In iam-pdp
 
-`iam-pdp` can act as a GNAP Authorization Server via its federation engine. Full support is planned for environments that require GNAP (notably clients without a redirect URI):
+`iam-pdp` can act as a GNAP Authorization Server via its federation engine. Full support is planned
+for environments that require GNAP (notably clients without a redirect URI):
 
 ```rust
 use iam_pdp::sso::gnap::{

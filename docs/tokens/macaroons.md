@@ -2,12 +2,17 @@
 
 ## What is it?
 
-**Macaroons** are a type of authorization token invented by Google in 2014 (paper "Macaroons: Cookies with Contextual Caveats"). They provide two unique features that are impossible with JWT or classic sessions:
+**Macaroons** are a type of authorization token invented by Google in 2014 (paper "Macaroons:
+Cookies with Contextual Caveats"). They provide two unique features that are impossible with JWT or
+classic sessions:
 
-1. **Attenuation**: the holder of a token can restrict it before delegating it. They cannot broaden its permissions.
-2. **Delegation**: restricted access can be delegated to a third party without involving the authorization server.
+1. **Attenuation**: the holder of a token can restrict it before delegating it. They cannot broaden
+   its permissions.
+2. **Delegation**: restricted access can be delegated to a third party without involving the
+   authorization server.
 
-The metaphor: macaroons are cakes that can be stacked. Each layer adds a restriction. You can give someone a "trimmed" macaroon that gives them only a subset of what you have.
+The metaphor: macaroons are cakes that can be stacked. Each layer adds a restriction. You can give
+someone a "trimmed" macaroon that gives them only a subset of what you have.
 
 ## How it works
 
@@ -42,9 +47,11 @@ sig2 = HMAC(sig1, caveat2)    ← "ip in 192.168.1.0/24"
 macaroon.signature = sig2
 ```
 
-**Key property**: the server can verify the final signature by recomputing the chain from the root secret. An attacker cannot forge a new caveat without knowing the intermediate signature.
+**Key property**: the server can verify the final signature by recomputing the chain from the root
+secret. An attacker cannot forge a new caveat without knowing the intermediate signature.
 
-**Attenuation is one-way**: caveats (restrictions) can be added but not removed. If you have a "read-only" token, you cannot turn it into a "read-write" one.
+**Attenuation is one-way**: caveats (restrictions) can be added but not removed. If you have a
+"read-only" token, you cannot turn it into a "read-write" one.
 
 ### First-party vs Third-party caveats
 
@@ -68,7 +75,8 @@ caveats:
     }
 ```
 
-The holder must obtain a **discharge macaroon** from `auth.example.com` proving that the condition is met, and present it together with the main macaroon.
+The holder must obtain a **discharge macaroon** from `auth.example.com` proving that the condition
+is met, and present it together with the main macaroon.
 
 ### Delegation flow
 
@@ -101,7 +109,8 @@ Server                     Alice                     Bob
 
 - **Temporary delegation**: give access to a file for 1 hour without revoking your own access.
 - **Permissions on sub-resources**: "access to the /photos folder only" derived from full access.
-- **Access from subsystems**: a service A delegates restricted access to service B without calling the auth server.
+- **Access from subsystems**: a service A delegates restricted access to service B without calling
+  the auth server.
 - **APIs with execution context**: include environment constraints (IP, time, service).
 
 ## Key terms
@@ -115,14 +124,16 @@ Server                     Alice                     Bob
 
 ## Comparison with JWT and sessions
 
-| Criterion           | Sessions          | JWT               | Macaroons              |
-|---------------------|-------------------|-------------------|------------------------|
-| Delegation          | No                | No                | Yes (native)           |
-| Attenuation         | No                | No                | Yes (native)           |
-| Revocation          | Immediate (store) | Difficult         | Via root key rotation  |
-| Stateless           | No                | Yes               | Yes (HMAC verif.)      |
-| Size                | Small (ID)        | Medium            | Grows with caveats     |
-| Impl. complexity    | Low               | Low-medium        | High                   |
+**Sessions** are stateful: the server holds the state, the client holds a small ID. Revocation is
+immediate because the store is authoritative. No delegation, no attenuation, and the simplest
+thing to implement.
+
+**JWT** is stateless and of medium size, with low-to-medium implementation cost. Revocation is the
+hard part, and it offers neither delegation nor attenuation.
+
+**Macaroons** are stateless too (verification is an HMAC chain) and natively support delegation and
+attenuation — the two things the others cannot do. The price: the token grows with every caveat,
+revocation goes through root-key rotation, and the implementation is the most involved.
 
 ## In iam-pdp
 
@@ -172,7 +183,8 @@ let ctx = engine.authenticate(credential).await?;
 
 ## References
 
-- [Macaroons: Cookies with Contextual Caveats (Google Research, 2014)](https://research.google/pubs/pub41892/)
+- [Macaroons: Cookies with Contextual Caveats (Google Research,
+  2014)](https://research.google/pubs/pub41892/)
 - [libmacaroons — Reference implementation](https://github.com/rescrv/libmacaroons)
 - [macaroon — Rust crate](https://crates.io/crates/macaroon)
 - [Macaroons vs JWT — Detailed comparison](https://fly.io/blog/macaroons-escalated-privileges/)

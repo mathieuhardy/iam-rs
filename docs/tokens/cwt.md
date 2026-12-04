@@ -2,11 +2,15 @@
 
 ## What is it?
 
-**CWT** (CBOR Web Token, RFC 8392) is the binary equivalent of JWT, designed for resource-constrained environments: IoT, embedded systems, BLE/NFC devices, low-bandwidth networks.
+**CWT** (CBOR Web Token, RFC 8392) is the binary equivalent of JWT, designed for
+resource-constrained environments: IoT, embedded systems, BLE/NFC devices, low-bandwidth networks.
 
-It is based on **CBOR** (Concise Binary Object Representation, RFC 7049/8949), a binary serialization format inspired by JSON but much more compact. A CBOR message is typically 2 to 4 times smaller than its JSON equivalent.
+It is based on **CBOR** (Concise Binary Object Representation, RFC 7049/8949), a binary
+serialization format inspired by JSON but much more compact. A CBOR message is typically 2 to 4
+times smaller than its JSON equivalent.
 
-The COSE family (CBOR Object Signing and Encryption, RFC 8152/9052) is the equivalent of JOSE for CBOR:
+The COSE family (CBOR Object Signing and Encryption, RFC 8152/9052) is the equivalent of JOSE for
+CBOR:
 - **COSE_Sign1**: single signature (equivalent to compact JWS)
 - **COSE_Sign**: multiple signatures
 - **COSE_Encrypt0**: encryption with a symmetric key (equivalent to compact JWE)
@@ -51,15 +55,15 @@ CWT = COSE_Sign1(
 
 Claims use **integer numbers** to save space:
 
-| Number | Name  | Type       | Description          |
-|--------|-------|------------|----------------------|
-| 1      | `iss` | text       | Issuer               |
-| 2      | `sub` | text       | Subject              |
-| 3      | `aud` | text/array | Audience             |
-| 4      | `exp` | uint       | Expiration (epoch)   |
-| 5      | `nbf` | uint       | Not Before           |
-| 6      | `iat` | uint       | Issued At            |
-| 7      | `cti` | bytes      | CWT ID (≈ jti)       |
+Claims are keyed by integer, which is what keeps a CWT small:
+
+- **1 `iss`** (text) — issuer.
+- **2 `sub`** (text) — subject.
+- **3 `aud`** (text or array) — audience.
+- **4 `exp`** (uint) — expiration, as a Unix epoch.
+- **5 `nbf`** (uint) — not before.
+- **6 `iat`** (uint) — issued at.
+- **7 `cti`** (bytes) — CWT ID, the equivalent of `jti`.
 
 ### COSE algorithms
 
@@ -77,8 +81,10 @@ Claims use **integer numbers** to save space:
 - **IoT and embedded**: ARM Cortex-M microcontrollers with a few KB of RAM. JSON is too verbose.
 - **BLE and NFC**: protocols with a very limited MTU (NFC: ~250 bytes max).
 - **LoRaWAN**: very limited payload (a few tens of bytes).
-- **COSE for firmware updates**: SUIT (Software Updates for Internet of Things) uses COSE to sign update manifests.
-- **Remote attestation** (EAT — Entity Attestation Token, RFC 9334): TEE enclaves (TPM, ARM TrustZone) issue EAT/CWT to attest their state.
+- **COSE for firmware updates**: SUIT (Software Updates for Internet of Things) uses COSE to sign
+  update manifests.
+- **Remote attestation** (EAT — Entity Attestation Token, RFC 9334): TEE enclaves (TPM, ARM
+  TrustZone) issue EAT/CWT to attest their state.
 
 ## Key terms
 

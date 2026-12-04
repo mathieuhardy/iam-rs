@@ -1,13 +1,17 @@
 # iam-rs
 
-Trait-based Identity and Access Management building blocks for Rust, split by role in the standard XACML architecture.
+Trait-based Identity and Access Management building blocks for Rust, split by role in the standard
+XACML architecture.
 
-| Crate | Role | Status |
-|-------|------|--------|
-| [`iam-pip`](crates/iam-pip) | **Policy Information Point** contracts: data-source traits (roles, attributes, relationships, policies) and shared value types. | in progress (roadmap P1) |
-| [`iam-pdp`](crates/iam-pdp) | **Policy Decision Point**: authentication, authorization (RBAC/ABAC/ReBAC/PBAC), tokens, SSO, PKI, audit. Depends on `iam-pip`. | scaffold |
+- [**`iam-pip`**](crates/iam-pip) — **Policy Information Point** contracts: data-source traits
+  (roles, attributes, relationships, policies) and shared value types.
+  *Status: in progress, roadmap P1.*
+- [**`iam-pdp`**](crates/iam-pdp) — **Policy Decision Point**: authentication, authorization
+  (RBAC/ABAC/ReBAC/PBAC), tokens, SSO, PKI, audit. Depends on `iam-pip`.
+  *Status: scaffold.*
 
-Both crates are pure: no I/O, no database driver, no HTTP framework. You implement the traits; the crates make the decisions.
+Both crates are pure: no I/O, no database driver, no HTTP framework. You implement the traits; the
+crates make the decisions.
 
 ## Layout
 
@@ -33,7 +37,8 @@ cargo clippy --workspace --all-features
 
 ## Roadmap
 
-[ROADMAP.md](ROADMAP.md): `iam-pip` contracts come first, because every `iam-pdp` authorization engine consumes them.
+[ROADMAP.md](ROADMAP.md): `iam-pip` contracts come first, because every `iam-pdp` authorization
+engine consumes them.
 
 ## License
 

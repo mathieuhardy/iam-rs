@@ -2,9 +2,15 @@
 
 ## What is it?
 
-A **MAC** (Message Authentication Code) is a value computed from a message and a **symmetric secret key**, making it possible to verify both the **integrity** and the **authenticity** of the message. Unlike hash functions alone, a MAC guarantees that only someone who holds the key could have produced the value.
+A **MAC** (Message Authentication Code) is a value computed from a message and a **symmetric secret
+key**, making it possible to verify both the **integrity** and the **authenticity** of the message.
+Unlike hash functions alone, a MAC guarantees that only someone who holds the key could have
+produced the value.
 
-The fundamental difference with an asymmetric digital signature: the MAC uses a **symmetric** key (shared between sender and receiver), whereas a signature uses a private key (which only the signer holds). The MAC provides authenticity between parties that share the same secret, but not non-repudiation (both parties can produce the same MAC).
+The fundamental difference with an asymmetric digital signature: the MAC uses a **symmetric** key
+(shared between sender and receiver), whereas a signature uses a private key (which only the signer
+holds). The MAC provides authenticity between parties that share the same secret, but not
+non-repudiation (both parties can produce the same MAC).
 
 ## How it works
 
@@ -26,7 +32,9 @@ Where:
 
 **Why this complex construction and not just H(K || m)?**
 
-The naive construction `H(K || m)` is vulnerable to **length extension attacks** (SHA-1 and SHA-2 in Merkle-Damgård construction): an attacker who knows `H(K || m)` can compute `H(K || m || extension)` without knowing K.
+The naive construction `H(K || m)` is vulnerable to **length extension attacks** (SHA-1 and SHA-2 in
+Merkle-Damgård construction): an attacker who knows `H(K || m)` can compute `H(K || m || extension)`
+without knowing K.
 
 HMAC solves this: even if H has structural weaknesses, HMAC remains secure.
 
@@ -39,7 +47,8 @@ HMAC-SHA256 on a 1 KB message:
 
 ### Poly1305
 
-Ultra-high-performance MAC designed by Daniel Bernstein, used with ChaCha20 (ChaCha20-Poly1305 AEAD) and in TLS 1.3.
+Ultra-high-performance MAC designed by Daniel Bernstein, used with ChaCha20 (ChaCha20-Poly1305 AEAD)
+and in TLS 1.3.
 
 ```
 Construction:
@@ -49,7 +58,9 @@ Construction:
   - Speed: ~6 GB/s on AVX2 (faster than HMAC)
 ```
 
-**Important**: Poly1305 is a "one-time" MAC — the key must be **unique per message**. In ChaCha20-Poly1305, the Poly1305 key is derived from the encryption key and the nonce, which guarantees uniqueness.
+**Important**: Poly1305 is a "one-time" MAC — the key must be **unique per message**. In
+ChaCha20-Poly1305, the Poly1305 key is derived from the encryption key and the nonce, which
+guarantees uniqueness.
 
 ### CMAC (Cipher-based MAC, NIST SP 800-38B)
 
@@ -85,7 +96,8 @@ the attacker can recover H and forge messages.
 
 - **HMAC-SHA256**: protection of API tokens and signed cookies (often called "signed cookies").
 - **HMAC in JWT (HS256)**: JWT token signatures when the server shares a secret with itself.
-- **HMAC for webhooks**: GitHub and Stripe sign their webhook payloads with HMAC-SHA256 so that the recipient can verify authenticity.
+- **HMAC for webhooks**: GitHub and Stripe sign their webhook payloads with HMAC-SHA256 so that the
+  recipient can verify authenticity.
 - **Poly1305**: MAC component of ChaCha20-Poly1305 (TLS 1.3, PASETO).
 - **CMAC**: FIPS environments.
 
@@ -108,8 +120,10 @@ Verification:
 - **CMAC**: Cipher-based MAC. Based on AES.
 - **Length extension attack**: attack on H(K || m), blocked by HMAC.
 - **One-time MAC**: MAC whose key must be used only once (Poly1305).
-- **Timing attack**: attack exploiting non-constant-time comparison. MAC verification must always be constant-time.
-- **Non-repudiation**: property that only the signer can produce the signature. Symmetric MACs do not provide it (both parties share the key).
+- **Timing attack**: attack exploiting non-constant-time comparison. MAC verification must always be
+  constant-time.
+- **Non-repudiation**: property that only the signer can produce the signature. Symmetric MACs do
+  not provide it (both parties share the key).
 
 ## MAC vs digital signature
 
@@ -163,8 +177,11 @@ let hotp_mac = Hmac::compute(HashAlgorithm::Sha1, &secret, &counter_bytes)?;
 
 ## References
 
-- [RFC 2104 — HMAC: Keyed-Hashing for Message Authentication](https://www.rfc-editor.org/rfc/rfc2104)
+- [RFC 2104 — HMAC: Keyed-Hashing for Message
+  Authentication](https://www.rfc-editor.org/rfc/rfc2104)
 - [NIST SP 800-38B — CMAC Mode](https://csrc.nist.gov/publications/detail/sp/800-38b/final)
 - [RFC 8439 — Poly1305 (in ChaCha20-Poly1305)](https://www.rfc-editor.org/rfc/rfc8439)
-- [The Poly1305-AES Message Authentication Code — Bernstein](https://cr.yp.to/mac/poly1305-20050329.pdf)
-- [OWASP — Cryptographic Storage Cheat Sheet (MAC section)](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html)
+- [The Poly1305-AES Message Authentication Code —
+  Bernstein](https://cr.yp.to/mac/poly1305-20050329.pdf)
+- [OWASP — Cryptographic Storage Cheat Sheet (MAC
+  section)](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html)

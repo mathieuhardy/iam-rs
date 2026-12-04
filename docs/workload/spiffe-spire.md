@@ -2,11 +2,17 @@
 
 ## What is it?
 
-**SPIFFE** (Secure Production Identity Framework for Everyone) is a set of open standards for workload identity in cloud-native environments. It defines how a workload (microservice, Kubernetes pod, Lambda function...) can prove its identity to other workloads, without shared secrets or manual configuration.
+**SPIFFE** (Secure Production Identity Framework for Everyone) is a set of open standards for
+workload identity in cloud-native environments. It defines how a workload (microservice, Kubernetes
+pod, Lambda function...) can prove its identity to other workloads, without shared secrets or manual
+configuration.
 
-**SPIRE** (SPIFFE Runtime Environment) is the reference implementation of SPIFFE, maintained by the CNCF (Cloud Native Computing Foundation).
+**SPIRE** (SPIFFE Runtime Environment) is the reference implementation of SPIFFE, maintained by the
+CNCF (Cloud Native Computing Foundation).
 
-The fundamental problem SPIFFE solves: in a microservice architecture, how does service A prove to service B that it really is service A, and not an attacker? Traditional approaches (shared secrets, API keys) are hard to manage at scale and create risks if a secret is compromised.
+The fundamental problem SPIFFE solves: in a microservice architecture, how does service A prove to
+service B that it really is service A, and not an attacker? Traditional approaches (shared secrets,
+API keys) are hard to manage at scale and create risks if a secret is compromised.
 
 ## How it works
 
@@ -107,14 +113,19 @@ X.509 Certificate:
 - **Service mesh**: Istio and Linkerd use SPIFFE/SPIRE for workload identity and automatic mTLS.
 - **Kubernetes**: each pod can have its SPIFFE ID based on its ServiceAccount, namespace, cluster.
 - **Multi-cloud**: workloads in different clouds can trust each other via SPIFFE federation.
-- **Automatic secret rotation**: SVIDs expire and are renewed automatically, eliminating long-lived static secrets.
+- **Automatic secret rotation**: SVIDs expire and are renewed automatically, eliminating long-lived
+  static secrets.
 
 ## Key terms
 
-- **Workload**: any process or service that needs an identity (microservice, function, batch job...).
-- **Trust Domain**: administrative namespace for SPIFFE IDs. Each organization or cluster has its own trust domain.
-- **Node Attestation**: process by which a SPIRE Agent proves to a SPIRE Server that it is running on a legitimate node.
-- **Workload Attestation**: process by which the SPIRE Agent identifies the workload calling the Workload API.
+- **Workload**: any process or service that needs an identity (microservice, function, batch
+  job...).
+- **Trust Domain**: administrative namespace for SPIFFE IDs. Each organization or cluster has its
+  own trust domain.
+- **Node Attestation**: process by which a SPIRE Agent proves to a SPIRE Server that it is running
+  on a legitimate node.
+- **Workload Attestation**: process by which the SPIRE Agent identifies the workload calling the
+  Workload API.
 - **Bundle**: set of root public keys of a trust domain. Shared via SPIFFE federation.
 - **Federation**: mechanism to trust SVIDs issued by another trust domain.
 
@@ -172,5 +183,6 @@ let ctx = engine.authenticate(credential).await?;
 - [SPIFFE Specification](https://spiffe.io/docs/latest/spiffe-about/spiffe-concepts/)
 - [SPIRE Documentation](https://spiffe.io/docs/latest/spire-about/)
 - [CNCF SPIFFE/SPIRE Project](https://www.cncf.io/projects/spiffe-spire/)
-- [RFC — SPIFFE Workload Endpoint](https://github.com/spiffe/spiffe/blob/main/standards/SPIFFE_Workload_Endpoint.md)
+- [RFC — SPIFFE Workload
+  Endpoint](https://github.com/spiffe/spiffe/blob/main/standards/SPIFFE_Workload_Endpoint.md)
 - [Istio + SPIFFE](https://istio.io/latest/docs/concepts/security/)

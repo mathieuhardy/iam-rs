@@ -2,11 +2,16 @@
 
 ## What is it?
 
-**CMP** (Certificate Management Protocol, RFC 4210) is an enterprise PKI protocol designed for managing the full lifecycle of X.509 certificates: initial issuance, key update, revocation, and publication. It is mainly used in corporate environments where the PKI is controlled internally and compliance requirements are strict.
+**CMP** (Certificate Management Protocol, RFC 4210) is an enterprise PKI protocol designed for
+managing the full lifecycle of X.509 certificates: initial issuance, key update, revocation, and
+publication. It is mainly used in corporate environments where the PKI is controlled internally and
+compliance requirements are strict.
 
-CMP is far more complete (and complex) than ACME: it covers scenarios that ACME does not touch, such as key recovery, cross-certification between CAs, and publication in LDAP directories.
+CMP is far more complete (and complex) than ACME: it covers scenarios that ACME does not touch, such
+as key recovery, cross-certification between CAs, and publication in LDAP directories.
 
-It is standardized by the IETF and is used in the automotive sector (PKI for connected vehicles), industry, and military/government-grade enterprise CAs.
+It is standardized by the IETF and is used in the automotive sector (PKI for connected vehicles),
+industry, and military/government-grade enterprise CAs.
 
 ## How it works
 
@@ -102,23 +107,30 @@ Content-Type: application/pkixcmp
 
 ### CMP Lightweight Profile (RFC 9483)
 
-A simplified version of CMP, published in 2023, for IoT environments and simple use cases. It reduces complexity while retaining security.
+A simplified version of CMP, published in 2023, for IoT environments and simple use cases. It
+reduces complexity while retaining security.
 
 ## What is it used for?
 
 - **Enterprise PKI**: centralized certificate issuance for employees, servers, and devices.
-- **Automotive PKI (V2X)**: connected vehicles use CMP to obtain their certificates (ITS - Intelligent Transportation Systems).
+- **Automotive PKI (V2X)**: connected vehicles use CMP to obtain their certificates (ITS -
+  Intelligent Transportation Systems).
 - **Industrial PKI (OT/ICS)**: industrial equipment with long lifecycles.
 - **Renewal with a new key (kur)**: distinct from a simple renewal (where the same key is used).
 
 ## Key terms
 
-- **RA (Registration Authority)**: intermediate entity that validates requests before forwarding them to the CA. Can perform identity verification.
-- **ir (Initial Request)**: first request from a client without an existing certificate. Authenticated by shared secret.
-- **cr (Certification Request)**: certificate request by a client that already has a valid certificate.
+- **RA (Registration Authority)**: intermediate entity that validates requests before forwarding
+  them to the CA. Can perform identity verification.
+- **ir (Initial Request)**: first request from a client without an existing certificate.
+  Authenticated by shared secret.
+- **cr (Certification Request)**: certificate request by a client that already has a valid
+  certificate.
 - **kur (Key Update Request)**: renewal with a **new** key pair (security hardening).
-- **PKIProtection**: message protection mechanism (HMAC with shared secret, or signature with existing cert).
-- **transactionID**: transaction identifier used to correlate request and response in multi-message exchanges.
+- **PKIProtection**: message protection mechanism (HMAC with shared secret, or signature with
+  existing cert).
+- **transactionID**: transaction identifier used to correlate request and response in multi-message
+  exchanges.
 
 ## Difference with ACME
 
@@ -184,4 +196,5 @@ let renewed_cert = cmp
 - [RFC 6712 — CMP over HTTP](https://www.rfc-editor.org/rfc/rfc6712)
 - [RFC 9483 — Lightweight CMP Profile](https://www.rfc-editor.org/rfc/rfc9483)
 - [RFC 9480 — CMP Updates](https://www.rfc-editor.org/rfc/rfc9480)
-- [ETSI EN 319 530 — CMP for V2X (ITS)](https://www.etsi.org/deliver/etsi_en/319500_319599/31953001/)
+- [ETSI EN 319 530 — CMP for V2X
+  (ITS)](https://www.etsi.org/deliver/etsi_en/319500_319599/31953001/)

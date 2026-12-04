@@ -2,9 +2,13 @@
 
 ## What is it?
 
-HTTP is a **stateless** protocol: each request is independent. **Sessions** make it possible to maintain state across successive requests from the same user. The most common mechanism is the **session cookie**: the server generates a session identifier, stores it associated with the user's state, and sends the identifier to the browser via a cookie.
+HTTP is a **stateless** protocol: each request is independent. **Sessions** make it possible to
+maintain state across successive requests from the same user. The most common mechanism is the
+**session cookie**: the server generates a session identifier, stores it associated with the user's
+state, and sends the identifier to the browser via a cookie.
 
-Cookies are key=value pairs stored by the browser and automatically sent in HTTP requests to the matching domain.
+Cookies are key=value pairs stored by the browser and automatically sent in HTTP requests to the
+matching domain.
 
 ## How it works
 
@@ -60,19 +64,18 @@ Set-Cookie: session=abc123;
             Max-Age=1800;        ← expires in 30 minutes
 ```
 
-| Attribute       | Effect                                                          |
-|-----------------|-----------------------------------------------------------------|
-| `Secure`        | Cookie sent only over HTTPS. Mandatory in production.          |
-| `HttpOnly`      | JavaScript cannot read the cookie. Protects against XSS.      |
-| `SameSite=Lax`  | Cookie sent for top-level navigations, not cross-site AJAX requests. |
-| `SameSite=Strict`| Cookie never sent in cross-site requests.                    |
-| `SameSite=None` | Sent in all contexts. Requires `Secure`.                      |
-| `Domain`        | If absent, cookie is limited to the exact domain.             |
-| `Max-Age`       | Duration in seconds before expiration. `Expires` is the alternative (less precise). |
+- **`Secure`** — the cookie is sent only over HTTPS. Mandatory in production.
+- **`HttpOnly`** — JavaScript cannot read the cookie. Protects against XSS.
+- **`SameSite=Lax`** — sent for top-level navigations, not for cross-site AJAX requests.
+- **`SameSite=Strict`** — never sent in a cross-site request.
+- **`SameSite=None`** — sent in every context. Requires `Secure`.
+- **`Domain`** — if absent, the cookie is limited to the exact domain.
+- **`Max-Age`** — lifetime in seconds. `Expires` is the alternative, and less precise.
 
 ### SameSite and CSRF protection
 
-**CSRF (Cross-Site Request Forgery)**: a malicious site causes a request to another site to be made using the victim's cookies.
+**CSRF (Cross-Site Request Forgery)**: a malicious site causes a request to another site to be made
+using the victim's cookies.
 
 ```
 1. Alice is logged in to bank.com (valid session cookie)
@@ -91,16 +94,20 @@ With `SameSite=Lax`: the cross-site form submission does not send the cookie →
 ## What is it used for?
 
 - **Web applications** with a browser: the natural mechanism to maintain a user session.
-- **Forms and navigation**: cookies are sent automatically, no JavaScript code needed to manage tokens.
+- **Forms and navigation**: cookies are sent automatically, no JavaScript code needed to manage
+  tokens.
 - **Multi-domain with CORS**: can be complex (SameSite=None required).
 
 ## Key terms
 
 - **Session ID**: opaque, random session identifier. Must not contain any information.
 - **Session store**: server-side storage of session data (Redis, Memcached, DB).
-- **Session fixation**: attack where the attacker fixes the session ID before login. Mitigated by regenerating the ID after login.
-- **Session hijacking**: theft of the session cookie (via XSS, insecure network). `HttpOnly` and `Secure` mitigate it.
-- **Signed cookie**: cookie whose integrity is verified by HMAC. The user can read the content but not modify it.
+- **Session fixation**: attack where the attacker fixes the session ID before login. Mitigated by
+  regenerating the ID after login.
+- **Session hijacking**: theft of the session cookie (via XSS, insecure network). `HttpOnly` and
+  `Secure` mitigate it.
+- **Signed cookie**: cookie whose integrity is verified by HMAC. The user can read the content but
+  not modify it.
 - **Encrypted cookie**: cookie whose content is encrypted. The user can neither read nor modify it.
 - **Rolling session**: the expiration time is extended on each active request.
 - **Absolute session timeout**: the session expires after a fixed duration no matter what.
@@ -125,7 +132,8 @@ Always sign in addition to encrypting (authenticated encryption).
 
 ## Redis for distributed sessions
 
-In a multi-instance deployment, the session store must be shared. Redis is the standard choice (outside the scope of `iam-pdp`):
+In a multi-instance deployment, the session store must be shared. Redis is the standard choice
+(outside the scope of `iam-pdp`):
 
 ```
 Instance 1   Instance 2   Instance 3
@@ -189,6 +197,9 @@ engine.session_store().revoke_all_user_sessions(user_id).await?;
 ## References
 
 - [RFC 6265 — HTTP State Management Mechanism (Cookies)](https://www.rfc-editor.org/rfc/rfc6265)
-- [Same-Site Cookies — MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Set-Cookie/SameSite)
-- [OWASP — Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
-- [OWASP — CSRF Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html)
+- [Same-Site Cookies —
+  MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Set-Cookie/SameSite)
+- [OWASP — Session Management Cheat
+  Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
+- [OWASP — CSRF Prevention Cheat
+  Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html)

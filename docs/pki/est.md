@@ -2,15 +2,19 @@
 
 ## What is it?
 
-**EST** (Enrollment over Secure Transport, RFC 7030) is a PKI certificate enrollment protocol carried over HTTPS. It was designed as a modern, simpler alternative to **SCEP** (Simple Certificate Enrollment Protocol), using contemporary HTTP/REST standards rather than proprietary mechanisms.
+**EST** (Enrollment over Secure Transport, RFC 7030) is a PKI certificate enrollment protocol
+carried over HTTPS. It was designed as a modern, simpler alternative to **SCEP** (Simple Certificate
+Enrollment Protocol), using contemporary HTTP/REST standards rather than proprietary mechanisms.
 
-EST was published by the IETF in 2013. It is used in enterprise PKI environments, IoT, and network automation.
+EST was published by the IETF in 2013. It is used in enterprise PKI environments, IoT, and network
+automation.
 
 ## How it works
 
 ### HTTPS transport
 
-EST uses HTTPS with optional mTLS for transport. All operations are HTTP requests on standardized endpoints under `.well-known/est`:
+EST uses HTTPS with optional mTLS for transport. All operations are HTTP requests on standardized
+endpoints under `.well-known/est`:
 
 ```
 Base endpoint: https://est-server.example.com/.well-known/est/
@@ -58,7 +62,8 @@ EST supports several authentication methods depending on the context:
 - Out-of-band authentication: the client presents a voucher or OTP.
 
 **For a re-enrollment** (client with an existing certificate to renew):
-- mTLS with the existing certificate: the client presents its current certificate in the TLS handshake. The EST Server can then automatically authorize the renewal.
+- mTLS with the existing certificate: the client presents its current certificate in the TLS
+  handshake. The EST Server can then automatically authorize the renewal.
 
 ```
 Client (with existing cert)         EST Server
@@ -119,16 +124,20 @@ MIIBWTCCAQMCAQAwMzE...  ← new CSR
 
 - **IoT and embedded**: resource-constrained devices can make simple HTTPS requests.
 - **Enterprise PKI**: automatic renewal of machine and server certificates.
-- **Network automation**: network equipment (routers, switches) automatically receives its certs during Zero Touch provisioning.
+- **Network automation**: network equipment (routers, switches) automatically receives its certs
+  during Zero Touch provisioning.
 - **Cloud-native**: cert-manager supports EST via the `est-issuer` plugin.
 
 ## Key terms
 
-- **CSR (Certificate Signing Request)**: signed request containing the public key and the desired attributes. PKCS#10 format.
+- **CSR (Certificate Signing Request)**: signed request containing the public key and the desired
+  attributes. PKCS#10 format.
 - **PKCS#7 / CMS**: format used for responses containing certificates.
-- **TLS-SRP**: Secure Remote Password over TLS. Authentication without a certificate and without a transmitted password.
+- **TLS-SRP**: Secure Remote Password over TLS. Authentication without a certificate and without a
+  transmitted password.
 - **Re-enrollment**: renewal of an existing certificate. Can use the existing cert to authenticate.
-- **Voucher (RFC 8366)**: manufacturer-signed token proving that a device is legitimate, used for secure initial enrollment (BRSKI).
+- **Voucher (RFC 8366)**: manufacturer-signed token proving that a device is legitimate, used for
+  secure initial enrollment (BRSKI).
 
 ## Difference with SCEP
 
@@ -203,6 +212,7 @@ engine
 
 - [RFC 7030 — Enrollment over Secure Transport (EST)](https://www.rfc-editor.org/rfc/rfc7030)
 - [RFC 8366 — Voucher for BRSKI (IoT enrollment)](https://www.rfc-editor.org/rfc/rfc8366)
-- [RFC 8995 — BRSKI (Bootstrapping Remote Secure Key Infrastructures)](https://www.rfc-editor.org/rfc/rfc8995)
+- [RFC 8995 — BRSKI (Bootstrapping Remote Secure Key
+  Infrastructures)](https://www.rfc-editor.org/rfc/rfc8995)
 - [cert-manager EST Issuer](https://github.com/djblets/certbot-est)
 - [libest — Cisco C implementation](https://github.com/cisco/libest)

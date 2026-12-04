@@ -2,14 +2,18 @@
 
 ## What is it?
 
-**PASETO** (Platform-Agnostic SEcurity TOkens) is a security token format designed as an alternative to JWT, in response to JWT's many security problems. It was created by Scott Arciszewski in 2018 and is now maintained by the PASETO community.
+**PASETO** (Platform-Agnostic SEcurity TOkens) is a security token format designed as an alternative
+to JWT, in response to JWT's many security problems. It was created by Scott Arciszewski in 2018 and
+is now maintained by the PASETO community.
 
-The fundamental problem with JWT is that the `"alg"` header is controlled by the issuer (or worse, the attacker). This has led to several classes of vulnerabilities:
+The fundamental problem with JWT is that the `"alg"` header is controlled by the issuer (or worse,
+the attacker). This has led to several classes of vulnerabilities:
 - `"alg": "none"` — no signature required
 - RS256 → HS256 downgrade with the public key as the secret
 - Weak or experimental algorithms accepted
 
-PASETO solves this by **eliminating algorithmic flexibility**: each PASETO version uses fixed, proven algorithms, with no `alg` header.
+PASETO solves this by **eliminating algorithmic flexibility**: each PASETO version uses fixed,
+proven algorithms, with no `alg` header.
 
 ## How it works
 
@@ -30,20 +34,19 @@ Examples:
 
 ### Versions and algorithms
 
-| Version | Purpose  | Signature/encryption algorithm              | Status      |
-|---------|----------|---------------------------------------------|-------------|
-| v1      | public   | RSA-PSS with SHA-384                        | Legacy      |
-| v1      | local    | AES-256-CTR + HMAC-SHA-384                  | Legacy      |
-| v2      | public   | Ed25519 (libsodium)                         | Stable      |
-| v2      | local    | XChaCha20-Poly1305                          | Stable      |
-| v3      | public   | ECDSA P-384 with SHA-384 (FIPS-compatible)  | Stable      |
-| v3      | local    | AES-256-CTR + HMAC-SHA-384 (FIPS-compat.)   | Stable      |
-| v4      | public   | Ed25519                                     | **Recommended** |
-| v4      | local    | XChaCha20-Poly1305 (BLAKE2b for key)        | **Recommended** |
+Each version pins one algorithm per purpose, so there is no `alg` field to attack.
+
+- **v4 — recommended.** `public`: Ed25519. `local`: XChaCha20-Poly1305, with BLAKE2b for key
+  derivation.
+- **v3 — stable, the FIPS-compatible line.** `public`: ECDSA P-384 with SHA-384. `local`:
+  AES-256-CTR with HMAC-SHA-384.
+- **v2 — stable.** `public`: Ed25519 (libsodium). `local`: XChaCha20-Poly1305.
+- **v1 — legacy.** `public`: RSA-PSS with SHA-384. `local`: AES-256-CTR with HMAC-SHA-384.
 
 ### Purpose: local vs public
 
-**`public`** (signed, not encrypted): the payload is readable by everyone, but integrity is guaranteed by the signature. Equivalent to JWS.
+**`public`** (signed, not encrypted): the payload is readable by everyone, but integrity is
+guaranteed by the signature. Equivalent to JWS.
 
 ```
 v4.public token:
@@ -55,7 +58,8 @@ v4.public token:
   token = "v4.public." || Base64URL(payload || signature) || "." || Base64URL(footer)
 ```
 
-**`local`** (encrypted): the payload is encrypted, only the holder of the symmetric key can read it. Equivalent to JWE.
+**`local`** (encrypted): the payload is encrypted, only the holder of the symmetric key can read it.
+Equivalent to JWE.
 
 ```
 v4.local token:
@@ -119,7 +123,8 @@ PASETO v4:
 | Algorithm flexibility  | Yes (risk)                 | No (feature)               |
 | Native encryption      | Via JWE (complex)          | Via local (simple)         |
 
-**Conclusion**: if interoperability with standard OIDC/OAuth is required, JWT is unavoidable. For internal tokens, PASETO is preferable.
+**Conclusion**: if interoperability with standard OIDC/OAuth is required, JWT is unavoidable. For
+internal tokens, PASETO is preferable.
 
 ## In iam-pdp
 

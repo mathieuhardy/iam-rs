@@ -2,19 +2,26 @@
 
 ## What is it?
 
-**Symmetric encryption** uses the **same key** to encrypt and decrypt data. This is fundamentally different from asymmetric encryption (RSA, ECC), where a public key encrypts and a private key decrypts.
+**Symmetric encryption** uses the **same key** to encrypt and decrypt data. This is fundamentally
+different from asymmetric encryption (RSA, ECC), where a public key encrypts and a private key
+decrypts.
 
-Symmetric encryption is much faster than asymmetric (100x to 1000x) and is used to encrypt the bulk of data: TLS communications, data at rest, files. Asymmetric is only used for key exchange and signatures.
+Symmetric encryption is much faster than asymmetric (100x to 1000x) and is used to encrypt the bulk
+of data: TLS communications, data at rest, files. Asymmetric is only used for key exchange and
+signatures.
 
-**AES** (Advanced Encryption Standard) has been the dominant symmetric algorithm since 2001, standardized by NIST after an international competition.
+**AES** (Advanced Encryption Standard) has been the dominant symmetric algorithm since 2001,
+standardized by NIST after an international competition.
 
 ## How it works
 
 ### AES: basic structure
 
-AES operates on **128-bit blocks** with keys of **128, 192 or 256 bits**. It is a substitution-permutation network cipher with rounds (10, 12 or 14 depending on the key size).
+AES operates on **128-bit blocks** with keys of **128, 192 or 256 bits**. It is a
+substitution-permutation network cipher with rounds (10, 12 or 14 depending on the key size).
 
-AES alone (ECB mode) is not enough: a **mode of operation** is needed to encrypt data of arbitrary size and to provide additional security properties.
+AES alone (ECB mode) is not enough: a **mode of operation** is needed to encrypt data of arbitrary
+size and to provide additional security properties.
 
 ### Modes of operation
 
@@ -96,7 +103,8 @@ Disadvantages:
   - Not FIPS-approved (an issue for some US sectors)
 ```
 
-**TLS 1.3** supports both: `TLS_AES_128_GCM_SHA256`, `TLS_AES_256_GCM_SHA384`, `TLS_CHACHA20_POLY1305_SHA256`.
+**TLS 1.3** supports both: `TLS_AES_128_GCM_SHA256`, `TLS_AES_256_GCM_SHA384`,
+`TLS_CHACHA20_POLY1305_SHA256`.
 
 ### AEAD: Authenticated Encryption with Associated Data
 
@@ -129,7 +137,8 @@ Encrypt-then-MAC (safe construction):
 - **Nonce**: Number used Once. Unique value per encryption operation. Never reuse with the same key.
 - **IV (Initialization Vector)**: synonym for nonce in CBC modes.
 - **Tag**: MAC value produced by GCM/Poly1305. Verified before decryption.
-- **AAD**: Additional Associated Data. Data that is authenticated but not encrypted (headers, metadata).
+- **AAD**: Additional Associated Data. Data that is authenticated but not encrypted (headers,
+  metadata).
 - **AES-NI**: Intel/AMD hardware instructions to accelerate AES.
 
 ## In iam-pdp

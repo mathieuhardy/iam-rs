@@ -2,11 +2,17 @@
 
 ## What is it?
 
-**OpenID AuthZEN** is a specification from the OpenID Foundation working group aiming to standardize calls to **Policy Decision Points (PDP)**. Where OIDC/OAuth standardize authentication and coarse-grained authorization delegation (scopes), AuthZEN standardizes **fine-grained authorization** calls: "can this user perform this action on this resource right now?"
+**OpenID AuthZEN** is a specification from the OpenID Foundation working group aiming to standardize
+calls to **Policy Decision Points (PDP)**. Where OIDC/OAuth standardize authentication and
+coarse-grained authorization delegation (scopes), AuthZEN standardizes **fine-grained
+authorization** calls: "can this user perform this action on this resource right now?"
 
-The problem AuthZEN solves: each PDP (OPA, OpenFGA, Cerbos, Topaz, etc.) exposes its own proprietary API. Applications that want to switch PDPs or use several of them must adapt to each interface. AuthZEN defines a common **Authorization API**.
+The problem AuthZEN solves: each PDP (OPA, OpenFGA, Cerbos, Topaz, etc.) exposes its own proprietary
+API. Applications that want to switch PDPs or use several of them must adapt to each interface.
+AuthZEN defines a common **Authorization API**.
 
-The specification is being finalized (2024-2025) and is backed by Microsoft, Google, Authorizon, and other major players.
+The specification is being finalized (2024-2025) and is backed by Microsoft, Google, Authorizon, and
+other major players.
 
 ## How does it work?
 
@@ -127,7 +133,8 @@ POST /access/v1/checks
 
 ## Comparison with XACML REST Profile
 
-**XACML REST Profile**: also offers a REST API for PDPs, based on XACML (XML). Older and more complex.
+**XACML REST Profile**: also offers a REST API for PDPs, based on XACML (XML). Older and more
+complex.
 
 | Criterion      | XACML REST Profile    | AuthZEN               |
 |----------------|-----------------------|-----------------------|
@@ -138,7 +145,8 @@ POST /access/v1/checks
 
 ## In iam-pdp
 
-`iam-pdp` can be exposed as an AuthZEN-compatible PDP via a minimal HTTP wrapper (outside the scope of the core itself):
+`iam-pdp` can be exposed as an AuthZEN-compatible PDP via a minimal HTTP wrapper (outside the scope
+of the core itself):
 
 ```rust
 use iam_pdp::{IamEngine, AuthContext, Decision};
@@ -184,5 +192,6 @@ Router::new()
 - [OpenID AuthZEN Working Group](https://openid.net/wg/authzen/)
 - [AuthZEN Specification (Draft)](https://openid.github.io/authzen/)
 - [AuthZEN Interop Testing](https://authzen.authorizon.com/)
-- [The State of Fine-Grained Authorization (2024)](https://www.osohq.com/post/state-of-authorization-2024)
+- [The State of Fine-Grained Authorization
+  (2024)](https://www.osohq.com/post/state-of-authorization-2024)
 - [XACML REST Profile — OASIS](https://docs.oasis-open.org/xacml/xacml-rest/v1.0/)

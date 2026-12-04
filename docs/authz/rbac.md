@@ -2,11 +2,16 @@
 
 ## What is it?
 
-**Role-Based Access Control** (RBAC) is the most widespread access control model in information systems. It was formalized by NIST in 1992 (Ferraiolo & Kuhn) and then standardized via ANSI/INCITS 359-2004.
+**Role-Based Access Control** (RBAC) is the most widespread access control model in information
+systems. It was formalized by NIST in 1992 (Ferraiolo & Kuhn) and then standardized via ANSI/INCITS
+359-2004.
 
-The fundamental principle: permissions are not assigned directly to users, but to **roles**. Users are given roles. This indirection greatly simplifies permission management at scale.
+The fundamental principle: permissions are not assigned directly to users, but to **roles**. Users
+are given roles. This indirection greatly simplifies permission management at scale.
 
-**Intuitive example**: in a company, all members of the HR department have access to HR data. Rather than listing each employee in the access rule, a role `hr_member` is created and the permissions are attached to it.
+**Intuitive example**: in a company, all members of the HR department have access to HR data. Rather
+than listing each employee in the access rule, a role `hr_member` is created and the permissions are
+attached to it.
 
 ## How it works
 
@@ -30,9 +35,11 @@ The four components of the NIST RBAC model:
 
 ### The 4 NIST RBAC levels
 
-**RBAC0 — Core RBAC**: the minimum. Users, Roles, Permissions, Sessions. Each session activates one or more of the user's roles.
+**RBAC0 — Core RBAC**: the minimum. Users, Roles, Permissions, Sessions. Each session activates one
+or more of the user's roles.
 
-**RBAC1 — Hierarchical RBAC**: role inheritance. A `senior_admin` role inherits all the permissions of `admin`, which inherits from `viewer`.
+**RBAC1 — Hierarchical RBAC**: role inheritance. A `senior_admin` role inherits all the permissions
+of `admin`, which inherits from `viewer`.
 
 ```
    super_admin
@@ -46,7 +53,8 @@ The four components of the NIST RBAC model:
 
 **RBAC2 — Constrained RBAC**: addition of constraints, notably **Separation of Duties (SoD)**:
 - **Static SoD**: a user cannot simultaneously have the roles `accountant` and `auditor`.
-- **Dynamic SoD**: within a single session, a user cannot activate `approver` and `requester` at the same time.
+- **Dynamic SoD**: within a single session, a user cannot activate `approver` and `requester` at the
+  same time.
 
 **RBAC3 — Symmetric RBAC**: combines RBAC1 and RBAC2.
 
@@ -69,28 +77,30 @@ In this hierarchy:
 
 ## What is it used for?
 
-- **Simplified administration**: adding an employee = giving them a role, not listing their permissions.
+- **Simplified administration**: adding an employee = giving them a role, not listing their
+  permissions.
 - **Compliance and audit**: easy to answer "who has access to what" and "why".
 - **Principle of least privilege**: each role only has the necessary permissions.
 - **Separation of duties**: fraud prevention through SoD constraints.
 
-**E-commerce example:**
+**E-commerce example**, each role adding to the one above it:
 
-| Role        | Read orders | Edit prices | Refund | View analytics | Admin users |
-|-------------|:-:|:-:|:-:|:-:|:-:|
-| viewer      | ✓ |   |   |   |   |
-| support     | ✓ |   | ✓ |   |   |
-| manager     | ✓ | ✓ | ✓ | ✓ |   |
-| admin       | ✓ | ✓ | ✓ | ✓ | ✓ |
+- `viewer` — read orders.
+- `support` — the `viewer` permissions, plus issuing refunds.
+- `manager` — the `support` permissions, plus editing prices and viewing analytics.
+- `admin` — the `manager` permissions, plus administering users.
 
 ## Key terms
 
 - **Role assignment**: user → role association.
 - **Permission assignment**: role → permission association.
-- **Role activation**: within a session, the user activates the roles they wish to use (RBAC0 concept).
-- **Separation of Duties (SoD)**: constraint preventing the same user from holding certain roles together.
+- **Role activation**: within a session, the user activates the roles they wish to use (RBAC0
+  concept).
+- **Separation of Duties (SoD)**: constraint preventing the same user from holding certain roles
+  together.
 - **Least privilege**: principle of granting the minimum necessary permissions.
-- **Role explosion**: common problem where the number of roles grows uncontrollably (a sign that ABAC would be more suitable).
+- **Role explosion**: common problem where the number of roles grows uncontrollably (a sign that
+  ABAC would be more suitable).
 
 ## Advantages vs ABAC
 
@@ -157,5 +167,7 @@ let decision: Decision = engine.authorize(&ctx, &action, &resource).await?;
 
 - [NIST — Role Based Access Control](https://csrc.nist.gov/projects/role-based-access-control)
 - [ANSI/INCITS 359-2004 — RBAC Standard](https://profsandhu.com/cs6393_s12/ansi-incits-359-2004.pdf)
-- [NIST SP 800-162 — Guide to ABAC Definition and Considerations](https://csrc.nist.gov/publications/detail/sp/800-162/final)
-- [Ferraiolo & Kuhn 1992 — Role-Based Access Controls (original paper)](https://csrc.nist.gov/publications/detail/conference-paper/1992/10/13/role-based-access-controls)
+- [NIST SP 800-162 — Guide to ABAC Definition and
+  Considerations](https://csrc.nist.gov/publications/detail/sp/800-162/final)
+- [Ferraiolo & Kuhn 1992 — Role-Based Access Controls (original
+  paper)](https://csrc.nist.gov/publications/detail/conference-paper/1992/10/13/role-based-access-controls)

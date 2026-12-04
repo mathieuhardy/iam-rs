@@ -2,9 +2,12 @@
 
 ## What is it?
 
-A **cryptographic hash function** is a function that transforms an input of arbitrary size into a fixed-size output (the **digest** or **hash**), deterministically but in a practically irreversible way.
+A **cryptographic hash function** is a function that transforms an input of arbitrary size into a
+fixed-size output (the **digest** or **hash**), deterministically but in a practically irreversible
+way.
 
-These functions are ubiquitous in security: data integrity, digital signatures, key derivation, password storage (via KDFs built on top of them), Merkle trees, etc.
+These functions are ubiquitous in security: data integrity, digital signatures, key derivation,
+password storage (via KDFs built on top of them), Merkle trees, etc.
 
 ## How it works
 
@@ -12,35 +15,41 @@ These functions are ubiquitous in security: data integrity, digital signatures, 
 
 A cryptographic hash function must satisfy:
 
-1. **Preimage resistance**: given `h`, it is infeasible to find `m` such that `H(m) = h`. (Irreversibility)
-2. **Second preimage resistance**: given `m`, it is infeasible to find `m' ≠ m` such that `H(m) = H(m')`.
-3. **Collision resistance**: it is infeasible to find two distinct messages `m` and `m'` such that `H(m) = H(m')`.
+1. **Preimage resistance**: given `h`, it is infeasible to find `m` such that `H(m) = h`.
+   (Irreversibility)
+2. **Second preimage resistance**: given `m`, it is infeasible to find `m' ≠ m` such that `H(m) =
+   H(m')`.
+3. **Collision resistance**: it is infeasible to find two distinct messages `m` and `m'` such that
+   `H(m) = H(m')`.
 
-These properties have different strengths: collision resistance is the hardest to maintain (birthday paradox attack in `O(2^(n/2))`).
+These properties have different strengths: collision resistance is the hardest to maintain (birthday
+paradox attack in `O(2^(n/2))`).
 
 ### SHA-2 (recommended family)
 
 Standardized by NIST. Merkle-Damgård construction.
 
-| Algorithm  | Digest size | Collision security | Performance (software)      |
-|------------|-------------|--------------------|-----------------------------|
-| SHA-256    | 256 bits    | 128 bits           | Good (SHA-NI on Intel)      |
-| SHA-384    | 384 bits    | 192 bits           | Good (truncated SHA-512)    |
-| SHA-512    | 512 bits    | 256 bits           | Very good on 64-bit         |
-| SHA-512/256| 256 bits    | 256 bits (!) | More secure than SHA-256 against length extensions |
+- **SHA-256** — 256-bit digest, 128-bit collision security. Good software speed, hardware-assisted
+  by SHA-NI on Intel.
+- **SHA-384** — 384-bit digest, 192-bit collision security. A truncated SHA-512, so similar speed.
+- **SHA-512** — 512-bit digest, 256-bit collision security. Very good on 64-bit CPUs.
+- **SHA-512/256** — 256-bit digest, 128-bit collision security like SHA-256, but truncating SHA-512
+  makes it immune to the length-extension attack SHA-256 is exposed to.
 
 SHA-256 is the most common choice for signatures (JWT, TLS) and integrity.
 
 ### SHA-3 / Keccak
 
-Winner of the NIST SHA-3 competition (2012). Based on the **sponge** construction, different from SHA-2. Designed to resist structural attacks that could affect SHA-2.
+Winner of the NIST SHA-3 competition (2012). Based on the **sponge** construction, different from
+SHA-2. Designed to resist structural attacks that could affect SHA-2.
 
 ```
 SHA3-256, SHA3-512 : fixed-size digests
 SHAKE128, SHAKE256 : XOF (extendable output function), variable size
 ```
 
-SHA-3 is slower than SHA-2 in software (without hardware acceleration), but its different design offers defense in depth.
+SHA-3 is slower than SHA-2 in software (without hardware acceleration), but its different design
+offers defense in depth.
 
 ### BLAKE3
 
@@ -62,9 +71,12 @@ Usage in iam-pdp:
 
 ### MD5 and SHA-1: broken
 
-**MD5** (1992): collisions found in 2004 by Wang and Yu. Completely broken for any cryptographic use. Never use it for integrity or signatures.
+**MD5** (1992): collisions found in 2004 by Wang and Yu. Completely broken for any cryptographic
+use. Never use it for integrity or signatures.
 
-**SHA-1** (1995): first practical collision demonstrated in 2017 (SHAttered). Deprecated by NIST since 2011. Some uses are still present (Git, legacy TLS) but it should be avoided for any new system.
+**SHA-1** (1995): first practical collision demonstrated in 2017 (SHAttered). Deprecated by NIST
+since 2011. Some uses are still present (Git, legacy TLS) but it should be avoided for any new
+system.
 
 ## What is it used for?
 
@@ -89,7 +101,8 @@ sha256sum --check file.iso.sha256  # verify integrity
 
 ### Merkle Trees
 
-Data structure that makes it possible to verify that an element belongs to a set without downloading the complete set.
+Data structure that makes it possible to verify that an element belongs to a set without downloading
+the complete set.
 
 ```
          H(root)
@@ -119,8 +132,10 @@ Protects against **length extension attacks**, unlike H(key || message).
 - **Digest**: output of the hash function (synonyms: hash, fingerprint).
 - **Preimage**: input message whose hash is known.
 - **Collision**: two distinct messages with the same hash.
-- **Length extension attack**: attack on H(key || message) that allows extending the message without knowing the key. HMAC-SHA256 resists it, plain SHA-256 does not.
-- **XOF (Extendable Output Function)**: version of a hash function producing variable-length output (SHAKE128, BLAKE3).
+- **Length extension attack**: attack on H(key || message) that allows extending the message without
+  knowing the key. HMAC-SHA256 resists it, plain SHA-256 does not.
+- **XOF (Extendable Output Function)**: version of a hash function producing variable-length output
+  (SHAKE128, BLAKE3).
 - **Merkle tree**: hash tree for efficient membership verification.
 
 ## In iam-pdp
@@ -161,4 +176,5 @@ let is_valid = Hmac::sha256_verify(&secret_key, &message, &mac)?;
 - [BLAKE3 — Cryptographic Hashing](https://github.com/BLAKE3-team/BLAKE3)
 - [SHAttered — SHA-1 Collision (2017)](https://shattered.io/)
 - [RFC 2104 — HMAC](https://www.rfc-editor.org/rfc/rfc2104)
-- [Cryptographic Hash Functions — Dan Boneh's crypto course](https://crypto.stanford.edu/~dabo/courses/OnlineCrypto/)
+- [Cryptographic Hash Functions — Dan Boneh's crypto
+  course](https://crypto.stanford.edu/~dabo/courses/OnlineCrypto/)

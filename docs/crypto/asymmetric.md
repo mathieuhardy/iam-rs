@@ -2,11 +2,15 @@
 
 ## What is it?
 
-**Asymmetric encryption** (or public-key cryptography) uses a **pair of mathematically linked keys**: a **public key** (which can be shared freely) and a **private key** (which is kept secret).
+**Asymmetric encryption** (or public-key cryptography) uses a **pair of mathematically linked
+keys**: a **public key** (which can be shared freely) and a **private key** (which is kept secret).
 
-The public key can encrypt (or verify a signature), and only the matching private key can decrypt (or sign). This property solves the fundamental problem of key exchange: two parties can communicate securely without ever having exchanged a secret beforehand.
+The public key can encrypt (or verify a signature), and only the matching private key can decrypt
+(or sign). This property solves the fundamental problem of key exchange: two parties can communicate
+securely without ever having exchanged a secret beforehand.
 
-Invented in 1976 by Diffie and Hellman (concept) and in 1977 by Rivest, Shamir and Adleman (RSA), asymmetric cryptography is the foundation of the secure web, TLS, digital signatures and PKIs.
+Invented in 1976 by Diffie and Hellman (concept) and in 1977 by Rivest, Shamir and Adleman (RSA),
+asymmetric cryptography is the foundation of the secure web, TLS, digital signatures and PKIs.
 
 ## How it works
 
@@ -53,7 +57,8 @@ To verify sig with the public key (n, e):
 
 ### ECC: Elliptic Curve Cryptography
 
-ECC relies on the difficulty of the **elliptic curve discrete logarithm problem**. For equivalent security, ECC keys are much shorter than RSA keys.
+ECC relies on the difficulty of the **elliptic curve discrete logarithm problem**. For equivalent
+security, ECC keys are much shorter than RSA keys.
 
 ```
 Security comparison:
@@ -68,17 +73,16 @@ Security comparison:
 
 **Standardized curves:**
 
-| Curve          | Alias          | Security | Usage                        |
-|----------------|----------------|----------|------------------------------|
-| secp256r1      | P-256, prime256v1 | 128 bits | TLS, ECDSA, ECDH (default) |
-| secp384r1      | P-384          | 192 bits | High security, FIPS          |
-| secp521r1      | P-521          | 260 bits | Very high security           |
-| Curve25519     | X25519         | 128 bits | ECDH (key exchange)          |
-| Ed25519        | Edwards25519   | 128 bits | Signatures (EdDSA)           |
+- **secp256r1** (P-256, prime256v1) — 128-bit security. The default for TLS, ECDSA and ECDH.
+- **secp384r1** (P-384) — 192-bit security. High-security and FIPS deployments.
+- **secp521r1** (P-521) — 260-bit security. Very high security.
+- **Curve25519** (X25519) — 128-bit security. Key exchange (ECDH) only.
+- **Ed25519** (Edwards25519) — 128-bit security. Signatures (EdDSA) only.
 
 **P-256 vs Curve25519/Ed25519**:
 - P-256: NIST standard, FIPS-approved, universal support.
-- Curve25519/Ed25519: designed by Daniel Bernstein, no suspicious "magic" constants, constant-time implementations are easier, preferred by the security community.
+- Curve25519/Ed25519: designed by Daniel Bernstein, no suspicious "magic" constants, constant-time
+  implementations are easier, preferred by the security community.
 
 ### ECDH: key exchange
 
@@ -99,7 +103,8 @@ Alice                              Bob
 
 The shared secret is used to derive a symmetric key (via HKDF).
 
-**X25519** (ECDH exchange on Curve25519) is used in TLS 1.3, Signal Protocol, Noise Protocol, WireGuard.
+**X25519** (ECDH exchange on Curve25519) is used in TLS 1.3, Signal Protocol, Noise Protocol,
+WireGuard.
 
 ## What is it used for?
 
@@ -114,9 +119,12 @@ The shared secret is used to derive a symmetric key (via HKDF).
 
 - **Public key**: can be shared freely. Used to encrypt or verify signatures.
 - **Private key**: secret. Used to decrypt or sign.
-- **OAEP**: Optimal Asymmetric Encryption Padding. Secure padding for RSA. Always use OAEP, never PKCS#1 v1.5.
-- **PSS**: Probabilistic Signature Scheme. Secure padding for RSA signatures. Preferred over PKCS#1 v1.5 for signatures.
-- **Forward Secrecy (PFS)**: property guaranteeing that if the long-term key is compromised, past sessions remain secure. Achieved via ephemeral ECDH.
+- **OAEP**: Optimal Asymmetric Encryption Padding. Secure padding for RSA. Always use OAEP, never
+  PKCS#1 v1.5.
+- **PSS**: Probabilistic Signature Scheme. Secure padding for RSA signatures. Preferred over PKCS#1
+  v1.5 for signatures.
+- **Forward Secrecy (PFS)**: property guaranteeing that if the long-term key is compromised, past
+  sessions remain secure. Achieved via ephemeral ECDH.
 - **ECDH**: Elliptic Curve Diffie-Hellman. Key exchange on an elliptic curve.
 - **KEX**: Key Exchange. Key exchange protocol.
 
@@ -164,6 +172,8 @@ let decrypted_key = rsa_keypair.private_key()
 - [RFC 8017 — PKCS#1 v2.2 (RSA-OAEP, RSA-PSS)](https://www.rfc-editor.org/rfc/rfc8017)
 - [RFC 8032 — EdDSA (Ed25519, Ed448)](https://www.rfc-editor.org/rfc/rfc8032)
 - [RFC 7748 — Elliptic Curves for ECDH (X25519, X448)](https://www.rfc-editor.org/rfc/rfc7748)
-- [NIST SP 800-56A — Key Establishment Schemes](https://csrc.nist.gov/publications/detail/sp/800-56a/rev-3/final)
+- [NIST SP 800-56A — Key Establishment
+  Schemes](https://csrc.nist.gov/publications/detail/sp/800-56a/rev-3/final)
 - [SafeCurves — Comparison of elliptic curves](https://safecurves.cr.yp.to/)
-- [BSI — Algorithmic recommendations 2024](https://www.bsi.bund.de/EN/Themen/Unternehmen-und-Organisationen/Standards-und-Zertifizierung/Technische-Richtlinien/TR-nach-Thema-sortiert/tr02102/tr02102_node.html)
+- [BSI — Algorithmic recommendations
+  2024](https://www.bsi.bund.de/EN/Themen/Unternehmen-und-Organisationen/Standards-und-Zertifizierung/Technische-Richtlinien/TR-nach-Thema-sortiert/tr02102/tr02102_node.html)

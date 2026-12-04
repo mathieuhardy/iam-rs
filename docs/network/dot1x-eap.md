@@ -2,11 +2,16 @@
 
 ## What is it?
 
-**IEEE 802.1X** is a port-based network access control standard (Port-Based Network Access Control). It defines how to authenticate devices before allowing them onto the local network (wired LAN or WiFi).
+**IEEE 802.1X** is a port-based network access control standard (Port-Based Network Access Control).
+It defines how to authenticate devices before allowing them onto the local network (wired LAN or
+WiFi).
 
-**EAP** (Extensible Authentication Protocol, RFC 3748) is the authentication protocol used by 802.1X. It is "extensible" because it defines a general framework that can be instantiated with different authentication methods (certificates, passwords, tokens...).
+**EAP** (Extensible Authentication Protocol, RFC 3748) is the authentication protocol used by
+802.1X. It is "extensible" because it defines a general framework that can be instantiated with
+different authentication methods (certificates, passwords, tokens...).
 
-802.1X is used in **enterprise WiFi** networks (WPA2/WPA3-Enterprise) and secured enterprise **wired LANs**.
+802.1X is used in **enterprise WiFi** networks (WPA2/WPA3-Enterprise) and secured enterprise **wired
+LANs**.
 
 ## How it works
 
@@ -38,8 +43,10 @@ Supplicant              Authenticator                Auth Server
      │ ◄──────────────────────│                           │
 ```
 
-- **Supplicant**: the client (PC, phone, IoT device). Implemented in the OS (Windows, macOS, Linux wpa_supplicant).
-- **Authenticator**: the switch or WiFi AP. It controls access to the physical port/WiFi. Does not authenticate by itself, relays to RADIUS.
+- **Supplicant**: the client (PC, phone, IoT device). Implemented in the OS (Windows, macOS, Linux
+  wpa_supplicant).
+- **Authenticator**: the switch or WiFi AP. It controls access to the physical port/WiFi. Does not
+  authenticate by itself, relays to RADIUS.
 - **Authentication Server**: typically a RADIUS server (FreeRADIUS, Windows NPS, Cisco ISE).
 
 ### Main EAP methods
@@ -115,24 +122,31 @@ Rarely deployed outside Cisco environments.
 
 ## What is it used for?
 
-- **Enterprise WiFi** (WPA2/3-Enterprise): each device is authenticated individually. More secure than WPA2-Personal (which uses a shared key).
+- **Enterprise WiFi** (WPA2/3-Enterprise): each device is authenticated individually. More secure
+  than WPA2-Personal (which uses a shared key).
 - **Wired LAN**: a switch with 802.1X only allows authenticated devices on its ports.
 - **VPN network**: some VPN clients use EAP for authentication.
-- **Conditional access**: with RADIUS, attributes can be sent that place the device in the right VLAN according to its identity.
+- **Conditional access**: with RADIUS, attributes can be sent that place the device in the right
+  VLAN according to its identity.
 
 ## Key terms
 
-- **NAC (Network Access Control)**: generic term for network access control solutions. 802.1X is one of the implementations.
-- **VLAN assignment**: the Authentication Server can send a RADIUS attribute indicating which VLAN to place the client in.
-- **MAB (MAC Authentication Bypass)**: fallback for devices that do not support 802.1X (printers, IoT). Authenticates via the MAC address (less secure).
-- **WPA2-Enterprise**: WiFi mode using 802.1X for authentication. Each user/device has its own credentials.
+- **NAC (Network Access Control)**: generic term for network access control solutions. 802.1X is one
+  of the implementations.
+- **VLAN assignment**: the Authentication Server can send a RADIUS attribute indicating which VLAN
+  to place the client in.
+- **MAB (MAC Authentication Bypass)**: fallback for devices that do not support 802.1X (printers,
+  IoT). Authenticates via the MAC address (less secure).
+- **WPA2-Enterprise**: WiFi mode using 802.1X for authentication. Each user/device has its own
+  credentials.
 - **PAC (Protected Access Credential)**: EAP-FAST-specific credential replacing certificates.
 - **RADIUS**: the Authentication Server's protocol. See `docs/network/radius.md`.
 - **NPS**: Network Policy Server, Microsoft's RADIUS server implementation.
 
 ## In iam-pdp
 
-`iam-pdp` can act as a RADIUS backend (via an adapter) to make 802.1X access decisions based on IAM policies:
+`iam-pdp` can act as a RADIUS backend (via an adapter) to make 802.1X access decisions based on IAM
+policies:
 
 ```rust
 use iam_pdp::network::dot1x::{

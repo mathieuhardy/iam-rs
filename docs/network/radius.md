@@ -2,9 +2,13 @@
 
 ## What is it?
 
-**RADIUS** (Remote Authentication Dial In User Service, RFC 2865/2866) is a client-server network protocol providing authentication, authorization and accounting (AAA) for users accessing a network. It was developed by Livingston Enterprises in 1991 to handle dial-up connections, and has remained the dominant standard for network authentication.
+**RADIUS** (Remote Authentication Dial In User Service, RFC 2865/2866) is a client-server network
+protocol providing authentication, authorization and accounting (AAA) for users accessing a network.
+It was developed by Livingston Enterprises in 1991 to handle dial-up connections, and has remained
+the dominant standard for network authentication.
 
-RADIUS is used by ISPs, enterprise WiFi networks (802.1X), VPNs, and network equipment as a centralized authentication backend.
+RADIUS is used by ISPs, enterprise WiFi networks (802.1X), VPNs, and network equipment as a
+centralized authentication backend.
 
 ## How it works
 
@@ -39,18 +43,22 @@ Client (NAS)                    RADIUS Server
       │ ─────────────────────────────────► │
 ```
 
-**NAS (Network Access Server)**: the network device (switch, WiFi AP, VPN server) that receives the user's connection and queries RADIUS.
+**NAS (Network Access Server)**: the network device (switch, WiFi AP, VPN server) that receives the
+user's connection and queries RADIUS.
 
 ### RADIUS packets
 
-| Code | Name                  | Direction   | Description                              |
-|------|-----------------------|-------------|------------------------------------------|
-| 1    | Access-Request        | NAS → Srv   | Authentication request                   |
-| 2    | Access-Accept         | Srv → NAS   | Authentication succeeded + attributes    |
-| 3    | Access-Reject         | Srv → NAS   | Authentication denied                    |
-| 4    | Accounting-Request    | NAS → Srv   | Session start/stop/interim               |
-| 5    | Accounting-Response   | Srv → NAS   | Accounting acknowledgment                |
-| 11   | Access-Challenge      | Srv → NAS   | MFA challenge (OTP, etc.)               |
+NAS → server:
+
+- **1 — Access-Request**: authentication request.
+- **4 — Accounting-Request**: session start, stop or interim update.
+
+Server → NAS:
+
+- **2 — Access-Accept**: authentication succeeded, carries the reply attributes.
+- **3 — Access-Reject**: authentication denied.
+- **5 — Accounting-Response**: accounting acknowledgment.
+- **11 — Access-Challenge**: an MFA challenge (OTP and the like).
 
 ### Important RADIUS attributes
 
@@ -74,7 +82,8 @@ Client (NAS)                    RADIUS Server
 
 ### Password encryption (User-Password)
 
-RADIUS uses a home-grown "encryption" mechanism for the password, based on MD5 and the shared secret:
+RADIUS uses a home-grown "encryption" mechanism for the password, based on MD5 and the shared
+secret:
 
 ```
 MD5(shared_secret || authenticator) XOR password[0:16]
@@ -109,7 +118,8 @@ Accounting-Request (Acct-Status-Type = Stop):
 - **Enterprise WiFi** (802.1X): central RADIUS server to authenticate all WiFi devices.
 - **VPN**: VPN concentrators (Cisco ASA, PAN, OpenVPN) delegate auth to RADIUS.
 - **Network equipment access**: network administrators authenticate to switches/routers via RADIUS.
-- **ISP dial-up / PPPoE**: subscriber authentication (although RADIUS was designed for this, its use is now declining).
+- **ISP dial-up / PPPoE**: subscriber authentication (although RADIUS was designed for this, its use
+  is now declining).
 
 ## Security: weaknesses and mitigations
 
@@ -129,13 +139,15 @@ Accounting-Request (Acct-Status-Type = Stop):
 - **NAS (Network Access Server)**: device that controls network access and queries RADIUS.
 - **Shared Secret**: key shared between NAS and RADIUS Server. Critical for security.
 - **Authenticator**: 16-byte random value in each RADIUS packet. Used for encryption and integrity.
-- **VSA (Vendor Specific Attributes)**: proprietary attributes for extensions (Cisco-AV-Pair, Microsoft-CHAP, etc.).
+- **VSA (Vendor Specific Attributes)**: proprietary attributes for extensions (Cisco-AV-Pair,
+  Microsoft-CHAP, etc.).
 - **RadSec**: RADIUS over TLS/TCP, RFC 6614. Replaces UDP for transport security.
 - **DIAMETER**: successor to RADIUS, more modern and secure. Used in mobile networks (4G/5G).
 
 ## In iam-pdp
 
-`iam-pdp` can be exposed as an authentication backend for FreeRADIUS via the `rlm_rest` or `rlm_python` module:
+`iam-pdp` can be exposed as an authentication backend for FreeRADIUS via the `rlm_rest` or
+`rlm_python` module:
 
 ```rust
 use iam_pdp::network::radius::{

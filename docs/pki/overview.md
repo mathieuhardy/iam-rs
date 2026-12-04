@@ -2,9 +2,12 @@
 
 ## What is it?
 
-A **PKI** (Public Key Infrastructure) is the set of policies, procedures, hardware and software needed to manage X.509 digital certificates. It relies on asymmetric cryptography: each entity has a key pair (public/private), and a certificate binds the public key to an identity.
+A **PKI** (Public Key Infrastructure) is the set of policies, procedures, hardware and software
+needed to manage X.509 digital certificates. It relies on asymmetric cryptography: each entity has a
+key pair (public/private), and a certificate binds the public key to an identity.
 
-PKI is the foundation of trust in TLS/HTTPS, mTLS, code signing, client certificates, and workload identities (SPIFFE). Without PKI, there would be no reliable way to know who owns a public key.
+PKI is the foundation of trust in TLS/HTTPS, mTLS, code signing, client certificates, and workload
+identities (SPIFFE). Without PKI, there would be no reliable way to know who owns a public key.
 
 ## How it works
 
@@ -132,7 +135,8 @@ OCSP Responder → Client: "Good" / "Revoked" / "Unknown"
 
 ### OCSP Stapling
 
-The TLS server (not the client) queries the OCSP responder regularly and includes the signed response in the TLS handshake.
+The TLS server (not the client) queries the OCSP responder regularly and includes the signed
+response in the TLS handshake.
 
 ```
 Advantages:
@@ -147,19 +151,18 @@ Drawbacks:
 
 ## Enrollment protocols: overview
 
-| Protocol  | RFC    | Main uses                            | Complexity |
-|-----------|--------|--------------------------------------|------------|
-| ACME      | 8555   | Let's Encrypt, public web certificates| Low       |
-| CMP       | 4210   | Enterprise PKI, internal automation   | High      |
-| EST       | 7030   | Modern replacement for SCEP           | Medium    |
-| SCEP      | 8894   | IoT, MDM, Cisco network equipment     | Low       |
+- **ACME** (RFC 8555) — low complexity. Let's Encrypt and public web certificates.
+- **CMP** (RFC 4210) — high complexity. Enterprise PKI and internal automation.
+- **EST** (RFC 7030) — medium complexity. The modern replacement for SCEP.
+- **SCEP** (RFC 8894) — low complexity. IoT, MDM and Cisco network equipment.
 
 ## Key terms
 
 - **CA (Certificate Authority)**: entity that signs and issues certificates.
 - **Root CA**: root CA of trust, self-signed.
 - **Intermediate CA**: intermediate CA signed by the Root.
-- **CSR (Certificate Signing Request)**: certificate request containing the public key and the desired identity.
+- **CSR (Certificate Signing Request)**: certificate request containing the public key and the
+  desired identity.
 - **X.509**: ITU-T standard for PKI certificates (version 3 is the current one).
 - **CRL (Certificate Revocation List)**: list of revoked certificates.
 - **OCSP**: protocol for real-time verification of a certificate's status.
@@ -212,4 +215,5 @@ cert_manager.revoke(cert.serial, RevocationReason::KeyCompromise).await?;
 - [RFC 6960 — OCSP](https://www.rfc-editor.org/rfc/rfc6960)
 - [Mozilla Root Store Policy](https://wiki.mozilla.org/CA/Root_Store_Policy)
 - [Let's Encrypt — How It Works](https://letsencrypt.org/how-it-works/)
-- [NIST SP 800-57 — Key Management](https://csrc.nist.gov/publications/detail/sp/800-57-part-1/rev-5/final)
+- [NIST SP 800-57 — Key
+  Management](https://csrc.nist.gov/publications/detail/sp/800-57-part-1/rev-5/final)

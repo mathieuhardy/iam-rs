@@ -2,9 +2,13 @@
 
 ## What is it?
 
-A web middleware is a component that sits in the HTTP request processing chain, before requests reach the business handler. In the IAM context, the middleware acts as the **PEP (Policy Enforcement Point)**: it extracts the credential, calls `iam-pdp` (the PDP), and enforces the authorization decision.
+A web middleware is a component that sits in the HTTP request processing chain, before requests
+reach the business handler. In the IAM context, the middleware acts as the **PEP (Policy Enforcement
+Point)**: it extracts the credential, calls `iam-pdp` (the PDP), and enforces the authorization
+decision.
 
-This separation is fundamental: the middleware makes no security decision itself, it delegates entirely to `iam-pdp`.
+This separation is fundamental: the middleware makes no security decision itself, it delegates
+entirely to `iam-pdp`.
 
 ## How it works
 
@@ -32,11 +36,13 @@ HTTP Request
 └─────────────────────────────────┘
 ```
 
-The PEP is **stateless**: all decision logic resides in `iam-pdp`. The middleware only carries data and mechanically applies the result.
+The PEP is **stateless**: all decision logic resides in `iam-pdp`. The middleware only carries data
+and mechanically applies the result.
 
 ### Dependency injection with `Arc<IamEngine>`
 
-`IamEngine` is initialized once at startup, then shared among all server workers via `Arc`. This is the standard pattern in async Rust:
+`IamEngine` is initialized once at startup, then shared among all server workers via `Arc`. This is
+the standard pattern in async Rust:
 
 ```rust
 use std::sync::Arc;
@@ -62,7 +68,8 @@ let engine = Arc::new(
 
 ## Axum integration example
 
-Axum uses Tower's layer system. The IAM middleware integrates as a `FromRequestParts` extractor or as a `Layer`.
+Axum uses Tower's layer system. The IAM middleware integrates as a `FromRequestParts` extractor or
+as a `Layer`.
 
 ### Authentication extractor
 
@@ -238,7 +245,8 @@ HttpServer::new(move || {
 
 ## Error handling: IamError → HTTP status
 
-The conversion of IAM errors into HTTP codes must be consistent and must never reveal internal information.
+The conversion of IAM errors into HTTP codes must be consistent and must never reveal internal
+information.
 
 ```rust
 use iam_pdp::IamError;
@@ -277,13 +285,17 @@ impl IntoResponse for AuthError {
 }
 ```
 
-**Golden rule**: never return `401` vs `403` in a way that reveals whether an account exists. For sensitive endpoints (login, user search), systematically return the same code regardless of the reason for the refusal.
+**Golden rule**: never return `401` vs `403` in a way that reveals whether an account exists. For
+sensitive endpoints (login, user search), systematically return the same code regardless of the
+reason for the refusal.
 
 ## Key terms
 
-- **PEP (Policy Enforcement Point)**: the middleware that enforces decisions. Does not decide, enforces.
+- **PEP (Policy Enforcement Point)**: the middleware that enforces decisions. Does not decide,
+  enforces.
 - **Layer / Middleware**: component that sits in the request processing pipeline.
-- **Extractor**: in Axum, a type that implements `FromRequestParts` to extract data from the request.
+- **Extractor**: in Axum, a type that implements `FromRequestParts` to extract data from the
+  request.
 - **Extension**: mechanism for sharing state in the request pipeline (via `TypeMap`).
 - **Step-up authentication**: asking the user to re-authenticate with a higher assurance level.
 
@@ -313,4 +325,5 @@ let decision = engine.authorize(&ctx, &action, &resource).await?;
 - [Tower — composable middleware for Rust](https://docs.rs/tower/latest/tower/)
 - [Axum — Extractors](https://docs.rs/axum/latest/axum/extract/index.html)
 - [Actix-web — Middleware](https://actix.rs/docs/middleware/)
-- [OWASP — REST Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html)
+- [OWASP — REST Security Cheat
+  Sheet](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html)

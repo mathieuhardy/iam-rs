@@ -2,12 +2,17 @@
 
 ## What is it?
 
-A **KDF** (Key Derivation Function) is a cryptographic function that derives one or more secret keys from an input value (a password, a shared secret, a master key...). KDFs are designed for distinct uses:
+A **KDF** (Key Derivation Function) is a cryptographic function that derives one or more secret keys
+from an input value (a password, a shared secret, a master key...). KDFs are designed for distinct
+uses:
 
 1. **Password KDFs** (PBKDF2, bcrypt, scrypt, Argon2): slow by design to resist brute-force attacks.
-2. **Cryptographic key KDFs** (HKDF): fast, to derive several keys from a high-entropy shared secret.
+2. **Cryptographic key KDFs** (HKDF): fast, to derive several keys from a high-entropy shared
+   secret.
 
-The distinction is fundamental: **never** use HKDF to hash passwords (too fast), and **never** use Argon2 to derive keys from an ECDH secret (needlessly slow, and passwords have little entropy whereas shared secrets have 256 bits of entropy).
+The distinction is fundamental: **never** use HKDF to hash passwords (too fast), and **never** use
+Argon2 to derive keys from an ECDH secret (needlessly slow, and passwords have little entropy
+whereas shared secrets have 256 bits of entropy).
 
 ## How it works
 
@@ -32,8 +37,8 @@ OWASP 2024 parameters (PBKDF2-SHA512):
   output     = 256 bits
 ```
 
-**Advantages**: simple, NIST/FIPS-approved, widely supported.
-**Disadvantages**: not memory-hard → GPU and ASIC-friendly. Less secure than Argon2.
+**Advantages**: simple, NIST/FIPS-approved, widely supported. **Disadvantages**: not memory-hard →
+GPU and ASIC-friendly. Less secure than Argon2.
 
 ### bcrypt
 
@@ -48,8 +53,8 @@ $2b$12$saltsaltsaltsaltsalt..hashhashhashhashhash
 Example: cost=12 → 2^12 = 4096 iterations
 ```
 
-**Advantages**: very battle-tested, universal support.
-**Disadvantages**: limited to 72 bytes of password, not memory-hard, no parallelism.
+**Advantages**: very battle-tested, universal support. **Disadvantages**: limited to 72 bytes of
+password, not memory-hard, no parallelism.
 
 Recommended parameter in 2024: `cost >= 12` (prefer 13-14 for new applications).
 
@@ -106,7 +111,8 @@ Or for more security if memory is available:
 
 ### HKDF (RFC 5869): for cryptographic keys
 
-HKDF derives keys from a high-entropy secret (ECDH output, TLS master secret, etc.). It is **fast** because the input already has entropy.
+HKDF derives keys from a high-entropy secret (ECDH output, TLS master secret, etc.). It is **fast**
+because the input already has entropy.
 
 ```
 HKDF(IKM, Salt, Info, L) = T(1) || T(2) || ... || T(ceil(L/HashLen))
@@ -131,22 +137,30 @@ Inputs:
 ## Key terms
 
 - **Memory-hard**: algorithm requiring a lot of RAM, reducing the efficiency of GPUs/ASICs.
-- **Time-memory trade-off**: reducing time by increasing memory (and vice versa). Memory-hard KDFs resist it.
-- **Cost factor**: parameter adjusting the computation time. To be adjusted regularly to keep pace with hardware power.
+- **Time-memory trade-off**: reducing time by increasing memory (and vice versa). Memory-hard KDFs
+  resist it.
+- **Cost factor**: parameter adjusting the computation time. To be adjusted regularly to keep pace
+  with hardware power.
 - **PRF**: Pseudorandom Function (e.g. HMAC-SHA256). Basic building block of KDFs.
 - **IKM**: Input Keying Material. HKDF input.
 - **PHC**: Password Hashing Competition. Competition that selected Argon2.
-- **Pepper**: additional server-side secret added before hashing. If the DB leaks without the pepper, the hashes are unusable.
+- **Pepper**: additional server-side secret added before hashing. If the DB leaks without the
+  pepper, the hashes are unusable.
 
 ## Comparison
 
-| KDF       | Usage                | Memory | Speed   | FIPS | Recommended |
-|-----------|----------------------|--------|---------|------|------------|
-| Argon2id  | Passwords            | High   | Slow    | No   | ✓ Default  |
-| scrypt    | Passwords            | High   | Slow    | No   | If no Argon2 |
-| bcrypt    | Passwords            | Low    | Slow    | No   | Legacy     |
-| PBKDF2    | Passwords            | Low    | Slow    | Yes  | If FIPS required |
-| HKDF      | Crypto keys (ECDH...) | None  | Fast    | Yes  | ✓ For keys |
+For passwords, all four are deliberately slow; what separates them is memory hardness and FIPS
+status.
+
+- **Argon2id** — memory-hard, not FIPS-approved. **The default choice.**
+- **scrypt** — memory-hard, not FIPS-approved. Use it when no Argon2 implementation is available.
+- **bcrypt** — low memory, not FIPS-approved. Legacy only.
+- **PBKDF2** — low memory, FIPS-approved. Use it when FIPS compliance is required.
+
+For deriving keys from existing key material there is only one answer:
+
+- **HKDF** — no memory cost, fast, FIPS-approved. **The choice for cryptographic keys** (ECDH
+  shared secrets and the like). It is not a password hash: it is not slow by design.
 
 ## In iam-pdp
 
@@ -207,6 +221,8 @@ let pbkdf2_hash = Pbkdf2Sha512::hash(
 - [RFC 7914 — scrypt](https://www.rfc-editor.org/rfc/rfc7914)
 - [RFC 2898 — PBKDF2](https://www.rfc-editor.org/rfc/rfc2898)
 - [RFC 5869 — HKDF](https://www.rfc-editor.org/rfc/rfc5869)
-- [OWASP — Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)
+- [OWASP — Password Storage Cheat
+  Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)
 - [Password Hashing Competition](https://www.password-hashing.net/)
-- [NIST SP 800-132 — KDF for Storage Applications](https://csrc.nist.gov/publications/detail/sp/800-132/final)
+- [NIST SP 800-132 — KDF for Storage
+  Applications](https://csrc.nist.gov/publications/detail/sp/800-132/final)

@@ -2,18 +2,24 @@
 
 ## What is it?
 
-**SAML** (Security Assertion Markup Language) is an XML standard for exchanging authentication and authorization information between parties. Version 2.0 was published by OASIS in 2005.
+**SAML** (Security Assertion Markup Language) is an XML standard for exchanging authentication and
+authorization information between parties. Version 2.0 was published by OASIS in 2005.
 
-SAML is widely used in **enterprise** environments for SSO: an employee signs in once to their IdP (Okta, Active Directory FS, PingIdentity), and can access all connected applications (Salesforce, Google Workspace, etc.) without signing in again.
+SAML is widely used in **enterprise** environments for SSO: an employee signs in once to their IdP
+(Okta, Active Directory FS, PingIdentity), and can access all connected applications (Salesforce,
+Google Workspace, etc.) without signing in again.
 
-SAML uses XML, unlike OIDC which uses JSON. This is both its strength (maturity, enterprise support) and its weakness (complexity, XML vulnerabilities).
+SAML uses XML, unlike OIDC which uses JSON. This is both its strength (maturity, enterprise support)
+and its weakness (complexity, XML vulnerabilities).
 
 ## How does it work?
 
 ### Roles
 
-- **Identity Provider (IdP)**: authenticates the user and issues assertions. E.g. Okta, ADFS, Keycloak.
-- **Service Provider (SP)**: the application that consumes assertions. E.g. Salesforce, Jira, your app.
+- **Identity Provider (IdP)**: authenticates the user and issues assertions. E.g. Okta, ADFS,
+  Keycloak.
+- **Service Provider (SP)**: the application that consumes assertions. E.g. Salesforce, Jira, your
+  app.
 
 ### The 3 types of SAML Assertions
 
@@ -23,8 +29,10 @@ SAML uses XML, unlike OIDC which uses JSON. This is both its strength (maturity,
 
 ### Bindings: how messages are transported
 
-- **HTTP Redirect Binding**: messages are compressed (DEFLATE), Base64-encoded, and passed in URL parameters. Size-limited (~1 KB).
-- **HTTP POST Binding**: messages are Base64-encoded in an auto-submitted HTML form. No size limit. The most common for responses.
+- **HTTP Redirect Binding**: messages are compressed (DEFLATE), Base64-encoded, and passed in URL
+  parameters. Size-limited (~1 KB).
+- **HTTP POST Binding**: messages are Base64-encoded in an auto-submitted HTML form. No size limit.
+  The most common for responses.
 - **SOAP Binding**: for back-channel exchanges (rare in standard SSO).
 
 ### SP-Initiated Flow (the most common)
@@ -129,7 +137,8 @@ User                 Service Provider (SP)       Identity Provider (IdP)
 
 - **ACS (Assertion Consumer Service)**: SP endpoint that receives SAMLResponses.
 - **EntityID**: unique identifier of the IdP or SP (generally a URL).
-- **Metadata XML**: document describing the capabilities of an IdP or SP (endpoints, certificates, formats...).
+- **Metadata XML**: document describing the capabilities of an IdP or SP (endpoints, certificates,
+  formats...).
 - **NameID**: user identifier in the assertion (email, persistent ID, transient...).
 - **AuthnContextClassRef**: indicates the authentication method used by the IdP.
 - **Binding**: transport protocol (Redirect, POST, SOAP).
@@ -137,11 +146,15 @@ User                 Service Provider (SP)       Identity Provider (IdP)
 
 ## SAML vulnerabilities
 
-**XML Signature Wrapping (XSW)**: the attacker manipulates the XML structure to move the signed element and inject unsigned content that the SP treats as authentic. Mitigation: use proven SAML libraries, validate the XPath.
+**XML Signature Wrapping (XSW)**: the attacker manipulates the XML structure to move the signed
+element and inject unsigned content that the SP treats as authentic. Mitigation: use proven SAML
+libraries, validate the XPath.
 
-**XXE (XML External Entity)**: if the XML parser is not hardened, injection via XML entities. Mitigation: disable external entities in the parser.
+**XXE (XML External Entity)**: if the XML parser is not hardened, injection via XML entities.
+Mitigation: disable external entities in the parser.
 
-**Open Redirect**: if the redirect URL is not validated. Mitigation: strict validation of the `Destination`.
+**Open Redirect**: if the redirect URL is not validated. Mitigation: strict validation of the
+`Destination`.
 
 ## SAML vs OIDC comparison
 
@@ -156,7 +169,8 @@ User                 Service Provider (SP)       Identity Provider (IdP)
 | XML vulnerabilities | Yes (XSW, XXE)              | No                          |
 | SSO logout          | Mature (SLO)                | BackChannel Logout          |
 
-**Recommendation**: for new projects, prefer OIDC. SAML is required for legacy enterprise integrations.
+**Recommendation**: for new projects, prefer OIDC. SAML is required for legacy enterprise
+integrations.
 
 ## In iam-pdp
 
@@ -203,6 +217,9 @@ let ctx: AuthContext = engine
 ## References
 
 - [SAML 2.0 Core — OASIS](https://docs.oasis-open.org/security/saml/v2.0/saml-core-2.0-os.pdf)
-- [SAML 2.0 Bindings — OASIS](https://docs.oasis-open.org/security/saml/v2.0/saml-bindings-2.0-os.pdf)
-- [SAML 2.0 Profiles — OASIS](https://docs.oasis-open.org/security/saml/v2.0/saml-profiles-2.0-os.pdf)
-- [OWASP — SAML Vulnerabilities](https://owasp.org/www-project-web-security-testing-guide/stable/4-Web_Application_Security_Testing/06-Session_Management_Testing/08-Testing_for_SAML_Vulnerabilities)
+- [SAML 2.0 Bindings —
+  OASIS](https://docs.oasis-open.org/security/saml/v2.0/saml-bindings-2.0-os.pdf)
+- [SAML 2.0 Profiles —
+  OASIS](https://docs.oasis-open.org/security/saml/v2.0/saml-profiles-2.0-os.pdf)
+- [OWASP — SAML
+  Vulnerabilities](https://owasp.org/www-project-web-security-testing-guide/stable/4-Web_Application_Security_Testing/06-Session_Management_Testing/08-Testing_for_SAML_Vulnerabilities)

@@ -2,9 +2,13 @@
 
 ## What is it?
 
-**mTLS** (Mutual TLS) is an extension of the TLS protocol in which **both parties** to the connection authenticate each other with a certificate. In standard TLS, only the server presents a certificate (to prove its identity to the client). In mTLS, the client also presents a certificate.
+**mTLS** (Mutual TLS) is an extension of the TLS protocol in which **both parties** to the
+connection authenticate each other with a certificate. In standard TLS, only the server presents a
+certificate (to prove its identity to the client). In mTLS, the client also presents a certificate.
 
-mTLS is the reference authentication mechanism for **service-to-service** communications in microservice and Zero Trust architectures. It provides both mutual authentication and transport encryption.
+mTLS is the reference authentication mechanism for **service-to-service** communications in
+microservice and Zero Trust architectures. It provides both mutual authentication and transport
+encryption.
 
 ## How it works
 
@@ -82,24 +86,32 @@ Checks:
 ## What is it used for?
 
 - **Service mesh**: Istio, Linkerd inject sidecars that automatically terminate mTLS for each pod.
-- **Internal APIs**: backend-to-backend APIs use mTLS to ensure that only authorized services can call.
+- **Internal APIs**: backend-to-backend APIs use mTLS to ensure that only authorized services can
+  call.
 - **Client VPN**: some VPN clients (OpenVPN, WireGuard via plugins) use mTLS or client certs.
 - **IoT to gateway**: IoT devices authenticate to the gateway with their embedded certificate.
 - **Zero Trust Network Access (ZTNA)**: every connection is authenticated, no "trusted" network.
 
 ## Key terms
 
-- **Trust store**: set of trusted Root CAs. The server verifies that the client cert is signed by a CA in its trust store.
+- **Trust store**: set of trusted Root CAs. The server verifies that the client cert is signed by a
+  CA in its trust store.
 - **Client certificate**: X.509 certificate presented by the client during the TLS handshake.
-- **CertificateVerify**: TLS message where the client proves it holds the private key (signature over a transcript of the handshake).
-- **ALPN**: Application-Layer Protocol Negotiation. TLS extension to negotiate the application protocol (HTTP/2, gRPC...).
-- **SNI**: Server Name Indication. TLS extension allowing the client to indicate the target server (for virtual hosting).
-- **cert-manager**: Kubernetes operator for managing certificates. Common source for provisioning mTLS certs.
-- **SPIFFE ID**: standard workload identifier used in the URI SAN of mTLS certificates in cloud-native environments.
+- **CertificateVerify**: TLS message where the client proves it holds the private key (signature
+  over a transcript of the handshake).
+- **ALPN**: Application-Layer Protocol Negotiation. TLS extension to negotiate the application
+  protocol (HTTP/2, gRPC...).
+- **SNI**: Server Name Indication. TLS extension allowing the client to indicate the target server
+  (for virtual hosting).
+- **cert-manager**: Kubernetes operator for managing certificates. Common source for provisioning
+  mTLS certs.
+- **SPIFFE ID**: standard workload identifier used in the URI SAN of mTLS certificates in
+  cloud-native environments.
 
 ## Challenges: rotation and revocation
 
-**Certificate rotation**: certificates have a limited lifetime (typically 1 year for manual certs, 1 hour for SPIFFE). Rotation must be automated to avoid service outages.
+**Certificate rotation**: certificates have a limited lifetime (typically 1 year for manual certs, 1
+hour for SPIFFE). Rotation must be automated to avoid service outages.
 
 Common tools:
 - **cert-manager** (Kubernetes): automatic renewal via ACME, Vault, or an internal CA.
@@ -107,7 +119,8 @@ Common tools:
 - **AWS ACM PCA**: AWS-managed Private Certificate Authority.
 - **SPIRE**: automatic renewal every hour.
 
-**Revocation**: with short-lived certificates (SPIFFE: 1h), revocation is less critical — a compromised cert expires quickly. For long-lived certs, CRL or OCSP are necessary.
+**Revocation**: with short-lived certificates (SPIFFE: 1h), revocation is less critical — a
+compromised cert expires quickly. For long-lived certs, CRL or OCSP are necessary.
 
 ```
 Trade-off:
@@ -197,5 +210,7 @@ let outbound_cert = engine
 - [RFC 5280 — X.509 Certificates](https://www.rfc-editor.org/rfc/rfc5280)
 - [cert-manager — Kubernetes Certificate Manager](https://cert-manager.io/)
 - [HashiCorp Vault PKI Secrets Engine](https://www.vaultproject.io/docs/secrets/pki)
-- [Istio — mTLS Architecture](https://istio.io/latest/docs/concepts/security/#mutual-tls-authentication)
-- [NIST SP 800-207 — Zero Trust Architecture](https://csrc.nist.gov/publications/detail/sp/800-207/final)
+- [Istio — mTLS
+  Architecture](https://istio.io/latest/docs/concepts/security/#mutual-tls-authentication)
+- [NIST SP 800-207 — Zero Trust
+  Architecture](https://csrc.nist.gov/publications/detail/sp/800-207/final)

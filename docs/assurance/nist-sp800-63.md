@@ -2,9 +2,14 @@
 
 ## What is it?
 
-**NIST SP 800-63** (Digital Identity Guidelines) is the reference publication of the National Institute of Standards and Technology defining the trust levels and requirements for digital identity systems in the United States. It has become a global reference, widely adopted outside the United States.
+**NIST SP 800-63** (Digital Identity Guidelines) is the reference publication of the National
+Institute of Standards and Technology defining the trust levels and requirements for digital
+identity systems in the United States. It has become a global reference, widely adopted outside the
+United States.
 
-Revision B (SP 800-63-3) is the current version (2017, with addenda in 2020). Revision C (SP 800-63-4) is being finalized (2024-2025) and introduces significant updates for passkeys, remote digital identity, and biometric recommendations.
+Revision B (SP 800-63-3) is the current version (2017, with addenda in 2020). Revision C (SP
+800-63-4) is being finalized (2024-2025) and introduces significant updates for passkeys, remote
+digital identity, and biometric recommendations.
 
 **SP 800-63 is made up of 4 volumes:**
 - **SP 800-63**: overview and high-level requirements.
@@ -14,7 +19,8 @@ Revision B (SP 800-63-3) is the current version (2017, with addenda in 2020). Re
 
 ## IAL: Identity Assurance Level
 
-IALs define the level of confidence in the **proof that the claimed identity corresponds to a real person**.
+IALs define the level of confidence in the **proof that the claimed identity corresponds to a real
+person**.
 
 ### IAL1: No identity verification
 
@@ -58,7 +64,8 @@ Usage: access to highly sensitive services (biometric
 
 ## AAL: Authentication Assurance Level
 
-AALs define the **strength of the authentication process** for each session. This is the most important level for `iam-pdp`.
+AALs define the **strength of the authentication process** for each session. This is the most
+important level for `iam-pdp`.
 
 ### AAL1: Single-factor authentication
 
@@ -229,4 +236,5 @@ let engine = IamEngine::builder()
 - [NIST SP 800-63B — Authentication](https://pages.nist.gov/800-63-3/sp800-63b.html)
 - [NIST SP 800-63C — Federation](https://pages.nist.gov/800-63-3/sp800-63c.html)
 - [NIST SP 800-63-4 (Draft)](https://pages.nist.gov/800-63-4/)
-- [ANSSI — Authentication recommendations](https://www.ssi.gouv.fr/guide/recommandations-relatives-a-lauthentification-multifacteur-et-aux-mots-de-passe/)
+- [ANSSI — Authentication
+  recommendations](https://www.ssi.gouv.fr/guide/recommandations-relatives-a-lauthentification-multifacteur-et-aux-mots-de-passe/)

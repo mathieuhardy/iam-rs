@@ -2,11 +2,17 @@
 
 ## What is it?
 
-**Kerberos** is a network authentication protocol developed at MIT in the 1980s (Project Athena). Version 5 (RFC 4120) is the current standard. Its name comes from the three-headed dog of Greek mythology guarding the underworld.
+**Kerberos** is a network authentication protocol developed at MIT in the 1980s (Project Athena).
+Version 5 (RFC 4120) is the current standard. Its name comes from the three-headed dog of Greek
+mythology guarding the underworld.
 
-Kerberos is the core authentication mechanism in **Active Directory** (Microsoft) and is widely used in Linux/Unix environments (via Heimdal or MIT Kerberos). It provides strong authentication without passwords ever travelling over the network.
+Kerberos is the core authentication mechanism in **Active Directory** (Microsoft) and is widely used
+in Linux/Unix environments (via Heimdal or MIT Kerberos). It provides strong authentication without
+passwords ever travelling over the network.
 
-The fundamental principle: a **Key Distribution Center (KDC)** issues cryptographic **tickets** that clients present to services to prove their identity. Tickets have a limited lifetime and can be renewed.
+The fundamental principle: a **Key Distribution Center (KDC)** issues cryptographic **tickets** that
+clients present to services to prove their identity. Tickets have a limited lifetime and can be
+renewed.
 
 ## How it works
 
@@ -143,21 +149,27 @@ Alice (CORP) wants to access a service in PARTNER:
 
 ## What is it used for?
 
-- **Active Directory**: Kerberos is AD's native authentication protocol since Windows 2000. Every connection to a network share, service, or AD-aware application uses Kerberos.
+- **Active Directory**: Kerberos is AD's native authentication protocol since Windows 2000. Every
+  connection to a network share, service, or AD-aware application uses Kerberos.
 - **Linux PAM**: integration with AD or an MIT Kerberos KDC for SSO.
 - **SSH**: Kerberos + GSSAPI enables SSH SSO (no SSH password if the TGT is valid).
 - **Distributed services**: NFS with Kerberos, LDAP with SASL/GSSAPI.
-- **Delegation**: Kerberos constrained delegation lets a service act "on behalf of a user" (impersonation).
+- **Delegation**: Kerberos constrained delegation lets a service act "on behalf of a user"
+  (impersonation).
 
 ## Key terms
 
-- **Principal**: identity in Kerberos. Format: `alice@EXAMPLE.COM` (user) or `http/api.example.com@EXAMPLE.COM` (service).
+- **Principal**: identity in Kerberos. Format: `alice@EXAMPLE.COM` (user) or
+  `http/api.example.com@EXAMPLE.COM` (service).
 - **Realm**: Kerberos domain (always uppercase by convention). Equivalent to the AD domain.
-- **TGT (Ticket Granting Ticket)**: ticket obtained after initial authentication, valid for requesting Service Tickets.
+- **TGT (Ticket Granting Ticket)**: ticket obtained after initial authentication, valid for
+  requesting Service Tickets.
 - **Service Ticket**: ticket granting access to a specific service.
 - **KDC (Key Distribution Center)**: central server combining AS and TGS.
-- **Keytab**: file containing a service's long-term keys. Used by services to decrypt Service Tickets.
-- **GSSAPI**: Generic Security Services API. Standard interface for using Kerberos from applications.
+- **Keytab**: file containing a service's long-term keys. Used by services to decrypt Service
+  Tickets.
+- **GSSAPI**: Generic Security Services API. Standard interface for using Kerberos from
+  applications.
 - **Delegation**: ability for a service to obtain additional tickets on behalf of a user.
 
 ## In iam-pdp
@@ -210,6 +222,8 @@ let ad_config = KerberosConfig {
 - [RFC 4120 — Kerberos v5](https://www.rfc-editor.org/rfc/rfc4120)
 - [MIT Kerberos Documentation](https://web.mit.edu/kerberos/krb5-latest/doc/)
 - [Heimdal Kerberos](https://github.com/heimdal/heimdal)
-- [Microsoft — Kerberos in Active Directory](https://learn.microsoft.com/en-us/windows/win32/secauthn/microsoft-kerberos)
+- [Microsoft — Kerberos in Active
+  Directory](https://learn.microsoft.com/en-us/windows/win32/secauthn/microsoft-kerberos)
 - [RFC 2743 — GSSAPI](https://www.rfc-editor.org/rfc/rfc2743)
-- [RFC 4178 — SPNEGO (Simple and Protected GSSAPI Negotiation Mechanism)](https://www.rfc-editor.org/rfc/rfc4178)
+- [RFC 4178 — SPNEGO (Simple and Protected GSSAPI Negotiation
+  Mechanism)](https://www.rfc-editor.org/rfc/rfc4178)

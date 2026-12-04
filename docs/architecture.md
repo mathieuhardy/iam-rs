@@ -2,12 +2,17 @@
 
 ## What is it?
 
-`iam-rs` is a Cargo workspace of complementary crates, each mapping to one component of the standard IAM architecture:
+`iam-rs` is a Cargo workspace of complementary crates, each mapping to one component of the standard
+IAM architecture:
 
-| Crate | Path | Role |
-|-------|------|------|
-| **`iam-pip`** | `crates/iam-pip` | Policy Information Point — defines the **data retrieval traits** (`PolicyStore`, `RoleHierarchy`, `RelationshipStore`, `AttributeProvider`, `PolicyRepository`), the shared value types (`AttributeValue`, `Attributes`) and `PipError`. Integrators implement these traits. |
-| **`iam-pdp`** | `crates/iam-pdp` | Policy Decision Point — orchestrates authentication, authorization (RBAC/ABAC/ReBAC/PBAC), tokens and audit. Depends on `iam-pip` to get its data, without knowing how it is stored. |
+**`iam-pip`** (`crates/iam-pip`) — the Policy Information Point. It defines the **data retrieval
+traits** (`PolicyStore`, `RoleHierarchy`, `RelationshipStore`, `AttributeProvider`,
+`PolicyRepository`), the shared value types (`AttributeValue`, `Attributes`) and `PipError`.
+Integrators implement these traits.
+
+**`iam-pdp`** (`crates/iam-pdp`) — the Policy Decision Point. It orchestrates authentication,
+authorization (RBAC/ABAC/ReBAC/PBAC), tokens and audit. It depends on `iam-pip` to get its data,
+without knowing how that data is stored.
 
 The core philosophy is **functional purity**: no crate in the workspace performs I/O directly.
 
@@ -28,9 +33,14 @@ iam-rs/
 
 ### Dependency rule
 
-Dependencies only point "down" the information flow: `iam-pdp → iam-pip`. `iam-pip` never depends on `iam-pdp`. Any type that both crates need (attribute values, errors returned by data sources) lives in `iam-pip`; `iam-pdp` re-exports it where convenient (e.g. `iam_pdp::identity::Attributes`) and converts `PipError` into `IamError` via `From`.
+Dependencies only point "down" the information flow: `iam-pdp → iam-pip`. `iam-pip` never depends on
+`iam-pdp`. Any type that both crates need (attribute values, errors returned by data sources) lives
+in `iam-pip`; `iam-pdp` re-exports it where convenient (e.g. `iam_pdp::identity::Attributes`) and
+converts `PipError` into `IamError` via `From`.
 
-Shared versions (`thiserror`, `async-trait`, `iam-pip` itself) and package metadata (edition, license, MSRV) are declared once in the root `Cargo.toml` under `[workspace.dependencies]` / `[workspace.package]`.
+Shared versions (`thiserror`, `async-trait`, `iam-pip` itself) and package metadata (edition,
+license, MSRV) are declared once in the root `Cargo.toml` under `[workspace.dependencies]` /
+`[workspace.package]`.
 
 ## How it works
 
@@ -62,14 +72,21 @@ The standard IAM architecture (from XACML/OASIS) distinguishes four functional c
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-- **PEP (Policy Enforcement Point)**: the web middleware (Axum, Actix-web). It intercepts requests, calls the PDP, and enforces the decision (allow/deny).
-- **PDP (Policy Decision Point)**: the role of `iam-pdp`. It evaluates policies and returns a decision.
-- **PAP (Policy Administration Point)**: the policy administration interface. `iam-pdp` provides the types; the admin UI/API is up to the integrator.
-- **PIP (Policy Information Point)**: external data source (attributes, roles, policies, relationships). The contracts (traits) are defined in **`iam-pip`**; the integrator provides the concrete implementations (PostgreSQL, LDAP, Redis, HTTP…).
+- **PEP (Policy Enforcement Point)**: the web middleware (Axum, Actix-web). It intercepts requests,
+  calls the PDP, and enforces the decision (allow/deny).
+- **PDP (Policy Decision Point)**: the role of `iam-pdp`. It evaluates policies and returns a
+  decision.
+- **PAP (Policy Administration Point)**: the policy administration interface. `iam-pdp` provides the
+  types; the admin UI/API is up to the integrator.
+- **PIP (Policy Information Point)**: external data source (attributes, roles, policies,
+  relationships). The contracts (traits) are defined in **`iam-pip`**; the integrator provides the
+  concrete implementations (PostgreSQL, LDAP, Redis, HTTP…).
 
 ### iam-pdp as the PDP, iam-pip as the PIP contracts
 
-`iam-pdp` positions itself exclusively as a PDP. It performs no I/O directly: all data sources (users, roles, policies, tokens) are injected through Rust traits defined in `iam-pip`. This enables:
+`iam-pdp` positions itself exclusively as a PDP. It performs no I/O directly: all data sources
+(users, roles, policies, tokens) are injected through Rust traits defined in `iam-pip`. This
+enables:
 
 - Unit tests without a database
 - Integration with any backend (PostgreSQL, Redis, MongoDB, LDAP, etc.)
@@ -87,7 +104,8 @@ IamEngine
 └── FederationEngine — inbound SSO (OIDC RP, SAML SP)
 ```
 
-Each engine is configured separately and can have its own assurance policies. For example, `LoginEngine` can require AAL2 (MFA), while `DataEngine` accepts API keys for internal services.
+Each engine is configured separately and can have its own assurance policies. For example,
+`LoginEngine` can require AAL2 (MFA), while `DataEngine` accepts API keys for internal services.
 
 ## Full pipeline: request → Decision → response
 
@@ -200,7 +218,8 @@ async fn handle_request(
 
 ## Purity principle (no I/O in the core)
 
-No workspace crate depends on a specific async runtime or opens a network connection. Every external dependency is abstracted behind a trait, and data-source traits live in `iam-pip`:
+No workspace crate depends on a specific async runtime or opens a network connection. Every external
+dependency is abstracted behind a trait, and data-source traits live in `iam-pip`:
 
 ```rust
 // PIP trait, defined in iam-pip
@@ -222,5 +241,6 @@ impl AttributeProvider for PostgresAttributeProvider {
 
 - [XACML 3.0 Architecture](https://docs.oasis-open.org/xacml/3.0/xacml-3.0-core-spec-os-en.html)
 - [NIST SP 800-162 — Guide to ABAC](https://csrc.nist.gov/publications/detail/sp/800-162/final)
-- [NIST SP 800-207 — Zero Trust Architecture](https://csrc.nist.gov/publications/detail/sp/800-207/final)
+- [NIST SP 800-207 — Zero Trust
+  Architecture](https://csrc.nist.gov/publications/detail/sp/800-207/final)
 - [BeyondCorp: A New Approach to Enterprise Security](https://research.google/pubs/pub43231/)

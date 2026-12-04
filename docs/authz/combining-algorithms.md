@@ -2,9 +2,12 @@
 
 ## What is it?
 
-When several rules or policies apply to the same access request, their individual effects (Permit, Deny, NotApplicable) may conflict. **Combining algorithms** define how to resolve these conflicts to produce a single final decision.
+When several rules or policies apply to the same access request, their individual effects (Permit,
+Deny, NotApplicable) may conflict. **Combining algorithms** define how to resolve these conflicts to
+produce a single final decision.
 
-This concept comes from XACML (OASIS), where it is fundamental. In `iam-pdp`, combining algorithms apply at two levels:
+This concept comes from XACML (OASIS), where it is fundamental. In `iam-pdp`, combining algorithms
+apply at two levels:
 - At the **rule** level within a policy (how to combine the rules of a single policy)
 - At the **policy** level within a policy set (how to combine several policies)
 
@@ -37,7 +40,8 @@ Rules:    Permit  NotApplicable  Deny  Permit
 - If all return `Permit` or `NotApplicable` → `Permit` (if at least one Permit)
 - If all return `NotApplicable` → `NotApplicable`
 
-**Advantage**: secure by default. An explicit deny rule cannot be bypassed by other permissive rules.
+**Advantage**: secure by default. An explicit deny rule cannot be bypassed by other permissive
+rules.
 
 **Recommended use**: critical systems, finance, healthcare, government.
 
@@ -57,13 +61,15 @@ Rules:    Deny  NotApplicable  Permit  Deny
 - If all return `Deny` or `NotApplicable` → `Deny` (if at least one Deny)
 - If all return `NotApplicable` → `NotApplicable`
 
-**Recommended use**: public read access with exceptions, systems where accessibility is the priority.
+**Recommended use**: public read access with exceptions, systems where accessibility is the
+priority.
 
 **Warning**: dangerous in sensitive contexts. A misconfigured rule can open unwanted access.
 
 ### FirstApplicable (short-circuit)
 
-**Principle**: the first rule whose **target** matches the request determines the result. The following ones are ignored.
+**Principle**: the first rule whose **target** matches the request determines the result. The
+following ones are ignored.
 
 ```
 Rules (ordered):
@@ -78,13 +84,15 @@ Request: regular user
   → Rule 2 applies → Deny → STOP
 ```
 
-**Recommended use**: ordered whitelists/blacklists, systems where rule order is semantically important (firewalls, network ACLs).
+**Recommended use**: ordered whitelists/blacklists, systems where rule order is semantically
+important (firewalls, network ACLs).
 
 **Risk**: rule order is critical. A rule placed before another can shadow different intentions.
 
 ### OnlyOneApplicable
 
-**Principle**: exactly one rule must be applicable. If zero or several apply, the evaluation returns `Indeterminate`.
+**Principle**: exactly one rule must be applicable. If zero or several apply, the evaluation returns
+`Indeterminate`.
 
 **Use**: rare in practice. Useful for very strict systems where any ambiguity must be detected.
 
@@ -104,7 +112,8 @@ DenyOverrides applied:
   - If not admin: Rule 1 = NotApplicable, Rule 2 = Deny → result = Deny
 ```
 
-The `StepUp` decision has a particular semantic: it is a temporary denial that prompts the user to raise their assurance level. It is handled differently depending on the context.
+The `StepUp` decision has a particular semantic: it is a temporary denial that prompts the user to
+raise their assurance level. It is handled differently depending on the context.
 
 ## When to use which?
 
@@ -166,6 +175,9 @@ let acl_policy = PbacPolicy::builder("ip-acl")
 
 ## References
 
-- [OASIS XACML 3.0 — Section 7.18: Combining Algorithms](https://docs.oasis-open.org/xacml/3.0/xacml-3.0-core-spec-os-en.html#_Toc325047194)
-- [NIST SP 800-162 — ABAC Policy Combining](https://csrc.nist.gov/publications/detail/sp/800-162/final)
-- [OASIS XACML 3.0 — Multiple Decision Profile](https://docs.oasis-open.org/xacml/3.0/multiple/v1.0/)
+- [OASIS XACML 3.0 — Section 7.18: Combining
+  Algorithms](https://docs.oasis-open.org/xacml/3.0/xacml-3.0-core-spec-os-en.html#_Toc325047194)
+- [NIST SP 800-162 — ABAC Policy
+  Combining](https://csrc.nist.gov/publications/detail/sp/800-162/final)
+- [OASIS XACML 3.0 — Multiple Decision
+  Profile](https://docs.oasis-open.org/xacml/3.0/multiple/v1.0/)

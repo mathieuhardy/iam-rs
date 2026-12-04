@@ -2,11 +2,18 @@
 
 ## What is it?
 
-**SCIM 2.0** (System for Cross-domain Identity Management, RFC 7643/7644) is an IETF standard defining a common protocol and schema for automating the **provisioning** and **deprovisioning** of identities between systems. It allows an Identity Provider (Okta, Azure AD, Google Workspace) to automatically create, update, and deactivate accounts in third-party applications (Salesforce, GitHub, Slack, etc.).
+**SCIM 2.0** (System for Cross-domain Identity Management, RFC 7643/7644) is an IETF standard
+defining a common protocol and schema for automating the **provisioning** and **deprovisioning** of
+identities between systems. It allows an Identity Provider (Okta, Azure AD, Google Workspace) to
+automatically create, update, and deactivate accounts in third-party applications (Salesforce,
+GitHub, Slack, etc.).
 
-Before SCIM, each application had its own proprietary API for managing accounts. The administrator had to create accounts manually in each application, which was error-prone and slow (account access at D+2, forgotten deactivation...). SCIM standardizes this exchange.
+Before SCIM, each application had its own proprietary API for managing accounts. The administrator
+had to create accounts manually in each application, which was error-prone and slow (account access
+at D+2, forgotten deactivation...). SCIM standardizes this exchange.
 
-**SCIM 2.0 was published in 2015** and is now supported by all major IdPs (Okta, Azure AD, Google, PingIdentity) and by most enterprise SaaS applications.
+**SCIM 2.0 was published in 2015** and is now supported by all major IdPs (Okta, Azure AD, Google,
+PingIdentity) and by most enterprise SaaS applications.
 
 ## How it works
 
@@ -193,9 +200,11 @@ POST /scim/v2/Bulk
 
 ## What is it used for?
 
-- **Automatic provisioning (Joiner)**: when an employee joins the company, the IdP (Okta) automatically creates their account in all applications.
+- **Automatic provisioning (Joiner)**: when an employee joins the company, the IdP (Okta)
+  automatically creates their account in all applications.
 - **Update synchronization (Mover)**: department change → update in all applications.
-- **Deprovisioning (Leaver)**: when an employee leaves, immediate deactivation in all applications. Reduces the risk of orphaned accounts.
+- **Deprovisioning (Leaver)**: when an employee leaves, immediate deactivation in all applications.
+  Reduces the risk of orphaned accounts.
 - **Group synchronization**: AD/LDAP groups are synchronized into SaaS applications.
 
 ## Key terms
@@ -210,14 +219,15 @@ POST /scim/v2/Bulk
 
 ## Difference from LDAP and Active Directory Sync
 
-| Criterion        | LDAP                     | AD Sync               | SCIM 2.0              |
-|------------------|--------------------------|----------------------|-----------------------|
-| Protocol         | Proprietary TCP          | LDAP over TLS        | HTTP/JSON REST        |
-| Standard         | RFC 4511                 | Proprietary MS        | RFC 7643/7644         |
-| SaaS friendly    | No (non-standard port)   | No (AD dependent)     | Yes (standard HTTPS)  |
-| Filtering        | LDAP filter              | LDAP filter          | SCIM filter           |
-| Webhooks/Push    | No                       | No                   | No (pull only)        |
-| Modernity        | Dated                    | Dated                | Current standard      |
+**LDAP** speaks its own TCP protocol (RFC 4511) on a non-standard port, which rules it out for most
+SaaS. Queries use LDAP filters, there is no push, and the protocol is dated.
+
+**AD Sync** is LDAP over TLS with Microsoft-specific behaviour, so it depends on Active Directory
+being reachable. Same LDAP filters, same lack of push, equally dated.
+
+**SCIM 2.0** is HTTP/JSON REST (RFC 7643 and RFC 7644) over standard HTTPS, which is what makes it
+SaaS-friendly. It has its own filter syntax and is the current standard — but it is pull-only too:
+no webhooks.
 
 ## In iam-pdp
 
@@ -266,4 +276,5 @@ scim_server.on_user_deactivated(|user_id| async move {
 - [RFC 7644 — SCIM Protocol](https://www.rfc-editor.org/rfc/rfc7644)
 - [SCIM 2.0 — scim.cloud](https://scim.cloud/)
 - [Okta — SCIM Provisioning](https://developer.okta.com/docs/concepts/scim/)
-- [Azure AD — SCIM Provisioning](https://learn.microsoft.com/en-us/azure/active-directory/app-provisioning/use-scim-to-provision-users-and-groups)
+- [Azure AD — SCIM
+  Provisioning](https://learn.microsoft.com/en-us/azure/active-directory/app-provisioning/use-scim-to-provision-users-and-groups)

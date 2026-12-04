@@ -2,9 +2,14 @@
 
 ## What is it?
 
-**Post-quantum cryptography** (PQC) refers to cryptographic algorithms that resist attackers with a large-scale **quantum computer**. Unlike classical cryptography, which relies on the computational difficulty of problems such as factoring or the discrete logarithm, post-quantum algorithms rely on different mathematical problems that quantum computers cannot solve efficiently.
+**Post-quantum cryptography** (PQC) refers to cryptographic algorithms that resist attackers with a
+large-scale **quantum computer**. Unlike classical cryptography, which relies on the computational
+difficulty of problems such as factoring or the discrete logarithm, post-quantum algorithms rely on
+different mathematical problems that quantum computers cannot solve efficiently.
 
-The danger is concrete: **Shor's algorithm** (1994) allows a quantum computer to factor RSA and to solve the discrete logarithm problem (ECC, ECDH, ECDSA) in polynomial time. A sufficiently powerful quantum computer would completely break RSA-2048, ECDSA-256 and ECDH-X25519.
+The danger is concrete: **Shor's algorithm** (1994) allows a quantum computer to factor RSA and to
+solve the discrete logarithm problem (ECC, ECDH, ECDSA) in polynomial time. A sufficiently powerful
+quantum computer would completely break RSA-2048, ECDSA-256 and ECDH-X25519.
 
 ## The quantum threat: timeline
 
@@ -23,7 +28,8 @@ Even without an operational quantum computer today, the threat is real:
        collected since 2024.
 ```
 
-Data with a **confidentiality lifetime > 10 years** (state secrets, intellectual property, health) must migrate to PQC now.
+Data with a **confidentiality lifetime > 10 years** (state secrets, intellectual property, health)
+must migrate to PQC now.
 
 ### CRQC estimate
 
@@ -36,7 +42,8 @@ ANSSI (France): recommends adopting hybrid approaches starting in 2024
 
 ## NIST PQC Standardization 2024
 
-In 2024, NIST finalized the first set of PQC standards after a 7-year competition (2016-2024). Three algorithms were standardized:
+In 2024, NIST finalized the first set of PQC standards after a 7-year competition (2016-2024). Three
+algorithms were standardized:
 
 ### ML-KEM (Module-Lattice Key Encapsulation Mechanism)
 
@@ -222,6 +229,9 @@ let engine = IamEngine::builder()
 - [FIPS 204 — ML-DSA (Dilithium)](https://csrc.nist.gov/pubs/fips/204/final)
 - [FIPS 205 — SLH-DSA (SPHINCS+)](https://csrc.nist.gov/pubs/fips/205/final)
 - [NIST PQC Project](https://csrc.nist.gov/projects/post-quantum-cryptography)
-- [ANSSI — PQC recommendations](https://www.ssi.gouv.fr/guide/migration-vers-la-cryptographie-post-quantique/)
-- [Cloudflare — PQC deployment in production](https://blog.cloudflare.com/post-quantum-cryptography-goes-ga/)
-- [IETF — TLS Key Share for Hybrid PQC](https://datatracker.ietf.org/doc/draft-ietf-tls-hybrid-design/)
+- [ANSSI — PQC
+  recommendations](https://www.ssi.gouv.fr/guide/migration-vers-la-cryptographie-post-quantique/)
+- [Cloudflare — PQC deployment in
+  production](https://blog.cloudflare.com/post-quantum-cryptography-goes-ga/)
+- [IETF — TLS Key Share for Hybrid
+  PQC](https://datatracker.ietf.org/doc/draft-ietf-tls-hybrid-design/)

@@ -2,7 +2,8 @@
 
 ## What is it?
 
-**JWT** (JSON Web Token, RFC 7519) is a compact format for transmitting information (claims) between parties as a JSON object, Base64URL-encoded and optionally signed or encrypted.
+**JWT** (JSON Web Token, RFC 7519) is a compact format for transmitting information (claims) between
+parties as a JSON object, Base64URL-encoded and optionally signed or encrypted.
 
 The JOSE family (JavaScript Object Signing and Encryption) includes:
 - **JWS** (JSON Web Signature, RFC 7515): signed JWT to guarantee integrity and authenticity.
@@ -71,15 +72,23 @@ RS256: RSA_PKCS1v15_SHA256(
 
 ### JWS algorithms
 
-| Algorithm  | Type       | Security        | Recommended usage               |
-|------------|------------|-----------------|---------------------------------|
-| `RS256`    | RSA-SHA256 | Good            | Interop, OIDC                   |
-| `RS384`    | RSA-SHA384 | Better          | High-security RSA               |
-| `PS256`    | RSA-PSS    | Better than RS  | Modern RSA (FIPS)               |
-| `ES256`    | ECDSA P-256| Excellent       | Recommended, compact            |
-| `ES384`    | ECDSA P-384| Very high       | High-security ECC               |
-| `EdDSA`    | Ed25519    | Excellent       | Fastest and most secure         |
-| `HS256`    | HMAC-SHA256| Symmetric key   | Only if a shared secret is OK   |
+Asymmetric, elliptic curve — prefer these:
+
+- **`EdDSA`** (Ed25519) — the fastest and most secure of the set.
+- **`ES256`** (ECDSA P-256) — excellent and compact. The recommended default.
+- **`ES384`** (ECDSA P-384) — very high security, for high-security ECC deployments.
+
+Asymmetric, RSA — for interoperability:
+
+- **`PS256`** (RSA-PSS) — stronger padding than the `RS*` family, FIPS-approved. Prefer it to
+  `RS256` when RSA is required.
+- **`RS256`** (RSA-SHA256) — good, and what OIDC interoperability usually demands.
+- **`RS384`** (RSA-SHA384) — stronger, for high-security RSA.
+
+Symmetric:
+
+- **`HS256`** (HMAC-SHA256) — one shared secret, so every verifier can also mint tokens. Only use
+  it when that is acceptable.
 
 **Recommendation**: prefer `ES256` or `EdDSA`. `RS256` for maximum compatibility.
 
@@ -111,15 +120,19 @@ Content encryption algorithms (enc):
 
 ### Algorithm confusion: alg:none
 
-A JWT with `"alg": "none"` should have no signature. Vulnerable implementations accepted these tokens without verification.
+A JWT with `"alg": "none"` should have no signature. Vulnerable implementations accepted these
+tokens without verification.
 
-**Protection**: always explicitly specify the expected algorithm on the server side. Never read the algorithm from the token header to decide how to verify it.
+**Protection**: always explicitly specify the expected algorithm on the server side. Never read the
+algorithm from the token header to decide how to verify it.
 
 ### RS256 → HS256 key confusion
 
-If a server verifies HMAC-SHA256 with its known RSA public key, an attacker can forge a token signed with `"alg": "HS256"` and the public key as the HMAC secret.
+If a server verifies HMAC-SHA256 with its known RSA public key, an attacker can forge a token signed
+with `"alg": "HS256"` and the public key as the HMAC secret.
 
-**Protection**: as above — the verification algorithm is fixed on the server side, not read from the token.
+**Protection**: as above — the verification algorithm is fixed on the server side, not read from the
+token.
 
 ### No native revocation
 
@@ -185,4 +198,5 @@ let ctx: AuthContext = engine.authenticate(credential).await?;
 - [RFC 7517 — JWK](https://www.rfc-editor.org/rfc/rfc7517)
 - [RFC 7518 — JWA](https://www.rfc-editor.org/rfc/rfc7518)
 - [jwt.io — Debugger and libraries](https://jwt.io/)
-- [OWASP — JSON Web Token Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html)
+- [OWASP — JSON Web Token Cheat
+  Sheet](https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html)

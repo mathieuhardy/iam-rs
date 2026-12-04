@@ -2,15 +2,20 @@
 
 ## What is it?
 
-A **digital signature** is an asymmetric cryptographic mechanism that allows an entity to prove the authenticity and integrity of a message, and to ensure **non-repudiation**: the signer cannot deny having signed (only their private key can produce a valid signature under their public key).
+A **digital signature** is an asymmetric cryptographic mechanism that allows an entity to prove the
+authenticity and integrity of a message, and to ensure **non-repudiation**: the signer cannot deny
+having signed (only their private key can produce a valid signature under their public key).
 
-Unlike MACs (symmetric), digital signatures allow **anyone** with the public key to verify the signature, without needing the signing secret. This is what makes X.509 certificates possible: your browser verifies a CA's signature without ever having had prior contact with it.
+Unlike MACs (symmetric), digital signatures allow **anyone** with the public key to verify the
+signature, without needing the signing secret. This is what makes X.509 certificates possible: your
+browser verifies a CA's signature without ever having had prior contact with it.
 
 ## How it works
 
 ### RSA-PSS (RFC 8017)
 
-RSA-PSS (Probabilistic Signature Scheme) is the modern, secure version of RSA signatures. The older PKCS#1 v1.5 scheme is still common (RS256 in JWT) but RSA-PSS (PS256) is preferred for new systems.
+RSA-PSS (Probabilistic Signature Scheme) is the modern, secure version of RSA signatures. The older
+PKCS#1 v1.5 scheme is still common (RS256 in JWT) but RSA-PSS (PS256) is preferred for new systems.
 
 ```
 Signing with private key (n, d):
@@ -53,13 +58,16 @@ Verification with public key Q = d × G:
   6. Check X.x mod n == r
 ```
 
-**Critical DANGER**: if `k` is reused for two different signatures, the private key is recoverable! Sony's PS3 was hacked in 2010 precisely because of a fixed k in their ECDSA implementation.
+**Critical DANGER**: if `k` is reused for two different signatures, the private key is recoverable!
+Sony's PS3 was hacked in 2010 precisely because of a fixed k in their ECDSA implementation.
 
-**Solution**: use deterministic k generation (RFC 6979) — derives k from the private key and the message, removing the dependence on randomness.
+**Solution**: use deterministic k generation (RFC 6979) — derives k from the private key and the
+message, removing the dependence on randomness.
 
 ### Ed25519 (Edwards-curve Digital Signature Algorithm)
 
-Ed25519 was designed by Daniel Bernstein on the Edwards Curve25519 curve. It is the **recommended** signature algorithm for new systems.
+Ed25519 was designed by Daniel Bernstein on the Edwards Curve25519 curve. It is the **recommended**
+signature algorithm for new systems.
 
 ```
 Signing with private key (64 bytes = seed || public key):
@@ -92,21 +100,21 @@ Verification with public key A:
 ## Key terms
 
 - **Non-repudiation**: the signer cannot deny having signed (only their private key can sign).
-- **Deterministic signature**: signature that does not depend on randomness (Ed25519, RFC 6979 ECDSA).
-- **Nonce k**: random value used in ECDSA. Must be unique per signature, otherwise the private key is compromised.
+- **Deterministic signature**: signature that does not depend on randomness (Ed25519, RFC 6979
+  ECDSA).
+- **Nonce k**: random value used in ECDSA. Must be unique per signature, otherwise the private key
+  is compromised.
 - **PSS**: Probabilistic Signature Scheme. RSA padding with a random salt.
 - **EdDSA**: Edwards-curve Digital Signature Algorithm. Family including Ed25519 and Ed448.
 - **FIPS 186**: NIST standard defining DSA, ECDSA and EdDSA.
 
 ## Choosing the algorithm
 
-| Algorithm   | Key    | Signature  | Speed    | Recommendation         |
-|-------------|--------|------------|----------|------------------------|
-| Ed25519     | 32 B   | 64 B       | ⭐⭐⭐    | Best general choice     |
-| ES256       | 65 B   | 64 B       | ⭐⭐⭐    | OIDC standard, FIPS OK  |
-| ES384       | 97 B   | 96 B       | ⭐⭐      | High security FIPS      |
-| PS256       | >256 B | 256 B      | ⭐⭐      | Modern RSA, FIPS        |
-| RS256       | >256 B | 256 B      | ⭐        | Legacy interop          |
+- **Ed25519** — 32-byte key, 64-byte signature, fastest of the set. The best general choice.
+- **ES256** — 65-byte key, 64-byte signature, as fast as Ed25519. The OIDC standard, FIPS-approved.
+- **ES384** — 97-byte key, 96-byte signature, moderate speed. High-security FIPS deployments.
+- **PS256** — key and signature both over 256 bytes, moderate speed. Modern RSA padding, FIPS.
+- **RS256** — same sizes as PS256 and the slowest. Keep it for legacy interoperability only.
 
 ## In iam-pdp
 
@@ -147,9 +155,11 @@ verifier.verify(message, &signature)?;
 
 ## References
 
-- [RFC 8032 — EdDSA: Edwards-Curve Digital Signature Algorithm](https://www.rfc-editor.org/rfc/rfc8032)
+- [RFC 8032 — EdDSA: Edwards-Curve Digital Signature
+  Algorithm](https://www.rfc-editor.org/rfc/rfc8032)
 - [RFC 6979 — Deterministic ECDSA](https://www.rfc-editor.org/rfc/rfc6979)
 - [RFC 8017 — PKCS#1 v2.2 (RSA-PSS)](https://www.rfc-editor.org/rfc/rfc8017)
-- [NIST FIPS 186-5 — Digital Signature Standard](https://csrc.nist.gov/publications/detail/fips/186/5/final)
+- [NIST FIPS 186-5 — Digital Signature
+  Standard](https://csrc.nist.gov/publications/detail/fips/186/5/final)
 - [SafeCurves — Why Ed25519](https://safecurves.cr.yp.to/)
 - [Sony PS3 ECDSA Fail (reused k)](https://www.bbc.co.uk/news/technology-12116051)

@@ -2,7 +2,10 @@
 
 ## What is it?
 
-**Audit logging** in an IAM system is the systematic, non-repudiable recording of all events related to identity, authentication, authorization, and administration. It is a mandatory security component for compliance (SOC2, ISO 27001, GDPR, HIPAA, PCI-DSS) and indispensable for incident detection, forensic investigations, and traceability.
+**Audit logging** in an IAM system is the systematic, non-repudiable recording of all events related
+to identity, authentication, authorization, and administration. It is a mandatory security component
+for compliance (SOC2, ISO 27001, GDPR, HIPAA, PCI-DSS) and indispensable for incident detection,
+forensic investigations, and traceability.
 
 IAM audit answers three questions:
 - **Who** did what?
@@ -145,9 +148,11 @@ Operational:
 }
 ```
 
-**UTC timestamps**: always record in UTC (explicit timezone). Never use local timestamps. Use millisecond or microsecond precision.
+**UTC timestamps**: always record in UTC (explicit timezone). Never use local timestamps. Use
+millisecond or microsecond precision.
 
-**Correlation ID**: pass the correlation ID of the incoming HTTP request through all logs to link all events of the same request.
+**Correlation ID**: pass the correlation ID of the incoming HTTP request through all logs to link
+all events of the same request.
 
 ## Non-repudiation and log integrity
 
@@ -156,7 +161,8 @@ Audit logs must be **tamper-proof**: an attacker must not be able to erase or mo
 Strategies:
 - **Append-only storage**: logs written only in append mode, no modification.
 - **Write-once storage**: S3 Object Lock, AWS CloudTrail.
-- **Hash chaining**: each log includes the hash of the previous log (Merkle chain). Any modification breaks the chain.
+- **Hash chaining**: each log includes the hash of the previous log (Merkle chain). Any modification
+  breaks the chain.
 - **Signing**: sign log batches with an HSM key.
 - **Immediate external destination**: forward to a SIEM or external storage in real time.
 
@@ -192,7 +198,8 @@ Alternative: log only the opaque user_id
 
 ## SIEM Integration
 
-IAM logs must be forwarded in real time to a SIEM (Security Information and Event Management) for detection and alerting:
+IAM logs must be forwarded in real time to a SIEM (Security Information and Event Management) for
+detection and alerting:
 
 ```
 iam-pdp logs
@@ -275,9 +282,13 @@ match engine.authorize(&ctx, &action, &resource).await? {
 
 ## References
 
-- [SOC2 — AICPA Trust Services Criteria](https://www.aicpa.org/resources/article/aicpa-trust-services-criteria)
+- [SOC2 — AICPA Trust Services
+  Criteria](https://www.aicpa.org/resources/article/aicpa-trust-services-criteria)
 - [ISO/IEC 27001:2022 — Annex A.8 (Logs)](https://www.iso.org/standard/82875.html)
-- [GDPR Article 30 — Records of processing activities](https://eur-lex.europa.eu/legal-content/FR/TXT/?uri=CELEX%3A32016R0679)
-- [NIST SP 800-92 — Guide to Computer Security Log Management](https://csrc.nist.gov/publications/detail/sp/800-92/final)
+- [GDPR Article 30 — Records of processing
+  activities](https://eur-lex.europa.eu/legal-content/FR/TXT/?uri=CELEX%3A32016R0679)
+- [NIST SP 800-92 — Guide to Computer Security Log
+  Management](https://csrc.nist.gov/publications/detail/sp/800-92/final)
 - [OpenTelemetry — Logging](https://opentelemetry.io/docs/specs/otel/logs/)
-- [OWASP — Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html)
+- [OWASP — Logging Cheat
+  Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html)

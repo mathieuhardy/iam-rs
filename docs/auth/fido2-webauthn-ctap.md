@@ -2,16 +2,23 @@
 
 ## What is it?
 
-**FIDO2** is a strong passwordless authentication standard developed by the **FIDO Alliance** (Fast IDentity Online), a consortium founded in 2012 bringing together Google, Microsoft, Apple, Yubico, and others. FIDO2 is made up of two complementary protocols:
+**FIDO2** is a strong passwordless authentication standard developed by the **FIDO Alliance** (Fast
+IDentity Online), a consortium founded in 2012 bringing together Google, Microsoft, Apple, Yubico,
+and others. FIDO2 is made up of two complementary protocols:
 
-- **WebAuthn** (Web Authentication): W3C specification defining the browser-side JavaScript API for creating and using cryptographic keys.
-- **CTAP** (Client-to-Authenticator Protocol): FIDO Alliance protocol defining the communication between the browser/OS and the physical authenticator (YubiKey, TPM, etc.).
+- **WebAuthn** (Web Authentication): W3C specification defining the browser-side JavaScript API for
+  creating and using cryptographic keys.
+- **CTAP** (Client-to-Authenticator Protocol): FIDO Alliance protocol defining the communication
+  between the browser/OS and the physical authenticator (YubiKey, TPM, etc.).
 
 ### History
 
-- **2014**: FIDO U2F (Universal 2nd Factor) — hardware keys as a second factor. Based on a simple ECC challenge-response.
-- **2018**: FIDO2 / WebAuthn — generalization to passwordless authentication. CTAP2 replaces CTAP1/U2F.
-- **2022**: Passkeys — consumer implementation by Apple, Google, Microsoft. Passkeys are FIDO2 credentials synced across devices.
+- **2014**: FIDO U2F (Universal 2nd Factor) — hardware keys as a second factor. Based on a simple
+  ECC challenge-response.
+- **2018**: FIDO2 / WebAuthn — generalization to passwordless authentication. CTAP2 replaces
+  CTAP1/U2F.
+- **2022**: Passkeys — consumer implementation by Apple, Google, Microsoft. Passkeys are FIDO2
+  credentials synced across devices.
 
 ## How it works
 
@@ -112,15 +119,18 @@ Client (Browser)                    RP Server               Authenticator
 
 - **Passwordless authentication**: the user never has a password to remember.
 - **Strong second factor**: replaces TOTP/SMS with a cryptographic challenge.
-- **Anti-phishing protection**: the key is bound to the exact domain (`rpId`). A phishing site `g00gle.com` cannot use the credentials of `google.com`.
+- **Anti-phishing protection**: the key is bound to the exact domain (`rpId`). A phishing site
+  `g00gle.com` cannot use the credentials of `google.com`.
 - **Protection against replay attacks**: each authentication uses a unique, single-use challenge.
 
 ## Key terms
 
 - **Relying Party (RP)**: the website or application that wants to authenticate the user.
-- **rpId**: RP identifier (generally the domain, e.g. `example.com`). Cryptographically bound to the credentials.
+- **rpId**: RP identifier (generally the domain, e.g. `example.com`). Cryptographically bound to the
+  credentials.
 - **Credential ID**: opaque identifier of a FIDO2 credential, stored server-side.
-- **Attestation**: proof that the authenticator is what it claims to be. Types: `none`, `indirect` (via FIDO MDS), `direct` (manufacturer certificate).
+- **Attestation**: proof that the authenticator is what it claims to be. Types: `none`, `indirect`
+  (via FIDO MDS), `direct` (manufacturer certificate).
 - **Assertion**: proof that a user holds the private key associated with a registered credential.
 - **User Presence (UP)**: the user physically touched the authenticator.
 - **User Verification (UV)**: the user proved their identity (PIN, biometrics) to the authenticator.
@@ -173,7 +183,8 @@ let ctx = engine.authenticate(credential).await?;
 ## References
 
 - [WebAuthn Level 3 — W3C](https://www.w3.org/TR/webauthn-3/)
-- [CTAP 2.1 — FIDO Alliance](https://fidoalliance.org/specs/fido-v2.1-ps-20210615/fido-client-to-authenticator-protocol-v2.1-ps-20210615.html)
+- [CTAP 2.1 — FIDO
+  Alliance](https://fidoalliance.org/specs/fido-v2.1-ps-20210615/fido-client-to-authenticator-protocol-v2.1-ps-20210615.html)
 - [FIDO2 Overview — FIDO Alliance](https://fidoalliance.org/fido2/)
 - [Passkeys.dev — Technical guide to passkeys](https://passkeys.dev/)
 - [FIDO MDS (Metadata Service)](https://fidoalliance.org/metadata/)

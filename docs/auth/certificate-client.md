@@ -2,12 +2,16 @@
 
 ## What is it?
 
-Client certificate authentication (or **mTLS**, mutual TLS) is a strong authentication method where the client presents an X.509 certificate during the TLS connection setup, in addition to the usual server certificate.
+Client certificate authentication (or **mTLS**, mutual TLS) is a strong authentication method where
+the client presents an X.509 certificate during the TLS connection setup, in addition to the usual
+server certificate.
 
-In standard TLS, only the server proves its identity to the client. In **mTLS**, both parties authenticate each other. It is a form of PKI (Public Key Infrastructure) applied to authentication.
+In standard TLS, only the server proves its identity to the client. In **mTLS**, both parties
+authenticate each other. It is a form of PKI (Public Key Infrastructure) applied to authentication.
 
 Client certificates are used in two main contexts:
-- **Enterprise user authentication**: employees receive a certificate on their workstation or smart card.
+- **Enterprise user authentication**: employees receive a certificate on their workstation or smart
+  card.
 - **Service-to-service authentication**: each microservice has a certificate that identifies it.
 
 ## How it works
@@ -78,14 +82,17 @@ Root CA (self-signed, in the trust store)
             └── Client Certificate (signed by Intermediate CA)
 ```
 
-Validation walks up the chain to the Root CA. The server must configure its trust store with the CAs authorized to issue client certificates.
+Validation walks up the chain to the Root CA. The server must configure its trust store with the CAs
+authorized to issue client certificates.
 
 ## What is it used for?
 
-- **Service-to-service**: each microservice proves its identity via its certificate (see SPIFFE/SPIRE).
+- **Service-to-service**: each microservice proves its identity via its certificate (see
+  SPIFFE/SPIRE).
 - **VPN access**: VPN clients authenticate with a certificate rather than a password.
 - **B2B APIs**: a partner authenticates to an API with its organization certificate.
-- **Smartcard**: in enterprises, the private key is stored in the card, and the user authenticates with a PIN.
+- **Smartcard**: in enterprises, the private key is stored in the card, and the user authenticates
+  with a PIN.
 - **IoT**: devices authenticate with their embedded certificate.
 
 ## Key terms
@@ -93,11 +100,15 @@ Validation walks up the chain to the Root CA. The server must configure its trus
 - **X.509**: ITU-T standard defining the PKI certificate format.
 - **Subject**: identity of the certificate holder (CN, O, OU, C...).
 - **Issuer**: CA that signed the certificate.
-- **SAN (Subject Alternative Name)**: X.509 extension containing alternative names (email, DNS, IP, SPIFFE URI...).
-- **CRL (Certificate Revocation List)**: signed list of revoked certificates. Can be downloaded periodically.
+- **SAN (Subject Alternative Name)**: X.509 extension containing alternative names (email, DNS, IP,
+  SPIFFE URI...).
+- **CRL (Certificate Revocation List)**: signed list of revoked certificates. Can be downloaded
+  periodically.
 - **OCSP (Online Certificate Status Protocol)**: real-time verification of a certificate's status.
-- **OCSP Stapling**: the TLS server downloads and caches the OCSP response, and includes it in the handshake (reduces latency).
-- **Certificate pinning**: explicit configuration of accepted certificates or CAs, without trusting the system trust store.
+- **OCSP Stapling**: the TLS server downloads and caches the OCSP response, and includes it in the
+  handshake (reduces latency).
+- **Certificate pinning**: explicit configuration of accepted certificates or CAs, without trusting
+  the system trust store.
 - **mTLS**: TLS with mutual authentication (client + server).
 - **Trust store**: set of trusted Root CAs.
 
@@ -155,8 +166,10 @@ let ctx = engine.authenticate(credential).await?;
 
 ## References
 
-- [RFC 5280 — Internet X.509 PKI Certificate and CRL Profile](https://www.rfc-editor.org/rfc/rfc5280)
+- [RFC 5280 — Internet X.509 PKI Certificate and CRL
+  Profile](https://www.rfc-editor.org/rfc/rfc5280)
 - [RFC 6960 — OCSP](https://www.rfc-editor.org/rfc/rfc6960)
 - [RFC 8446 — TLS 1.3](https://www.rfc-editor.org/rfc/rfc8446) (section on the client certificate)
-- [NIST SP 800-63B — AAL3 with hardware authenticator](https://pages.nist.gov/800-63-3/sp800-63b.html)
+- [NIST SP 800-63B — AAL3 with hardware
+  authenticator](https://pages.nist.gov/800-63-3/sp800-63b.html)
 - [SPIFFE — Workload identity via SVID (X.509)](https://spiffe.io/)

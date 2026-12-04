@@ -5,18 +5,20 @@
 
 # iam-pdp — A trait-based IAM framework for web middleware integration
 
-**iam-pdp** provides the building blocks for Identity and Access Management in Rust web applications.
-It defines the contracts (traits) for every IAM concern — authentication, authorization, token
-issuance, SSO, PKI, network auth, and cryptography — and lets you inject your own implementations.
+**iam-pdp** provides the building blocks for Identity and Access Management in Rust web
+applications. It defines the contracts (traits) for every IAM concern — authentication,
+authorization, token issuance, SSO, PKI, network auth, and cryptography — and lets you inject your
+own implementations.
 
 ## Two-crate design
 
 `iam-pdp` is part of the [`iam-rs`](../../README.md) workspace.
 
-| Crate | Role |
-|-------|------|
-| [`iam-pip`](../iam-pip) | Defines the **Policy Information Point** traits and fundamental shared types. Implement these to plug in your own storage backend. |
-| `iam-pdp` *(this crate)* | The **Policy Decision Point** engine: authentication, authorization (RBAC/ABAC/ReBAC/PBAC), token issuance/validation, SSO, PKI, audit. Depends on `iam-pip` traits; never performs I/O itself. |
+- [**`iam-pip`**](../iam-pip) defines the **Policy Information Point** traits and the fundamental
+  shared types. Implement these to plug in your own storage backend.
+- **`iam-pdp`** *(this crate)* is the **Policy Decision Point** engine: authentication,
+  authorization (RBAC/ABAC/ReBAC/PBAC), token issuance and validation, SSO, PKI and audit. It
+  depends on the `iam-pip` traits and never performs I/O itself.
 
 ## Philosophy
 
@@ -144,8 +146,8 @@ fn main() -> Result<(), iam_pdp::IamError> {
 
 ## Multi-Engine Pattern
 
-Different parts of your application carry different security requirements. Model this explicitly
-by running multiple `IamEngine` instances side by side.
+Different parts of your application carry different security requirements. Model this explicitly by
+running multiple `IamEngine` instances side by side.
 
 ```rust
 use iam_pdp::{IamEngine, AssuranceLevel};
@@ -217,11 +219,15 @@ it on a specific router scope. There is no global state.
 
 Extended documentation lives in the workspace [`docs/`](../../docs/) directory:
 
-- [`docs/architecture.md`](../../docs/architecture.md) — Workspace layout, PEP/PDP/PAP/PIP roles, request pipeline
-- [`docs/assurance/nist-sp800-63.md`](../../docs/assurance/nist-sp800-63.md) — How IAL / AAL / FAL maps to `AssuranceLevel`
+- [`docs/architecture.md`](../../docs/architecture.md) — Workspace layout, PEP/PDP/PAP/PIP roles,
+  request pipeline
+- [`docs/assurance/nist-sp800-63.md`](../../docs/assurance/nist-sp800-63.md) — How IAL / AAL / FAL
+  maps to `AssuranceLevel`
 - [`docs/authz/`](../../docs/authz/) — RBAC, ABAC, ReBAC, PBAC and combining algorithms
-- [`docs/middleware-integration.md`](../../docs/middleware-integration.md) — Wiring an engine into web middleware
-- One page per protocol under `docs/auth/`, `docs/tokens/`, `docs/sso/`, `docs/pki/`, `docs/network/`, `docs/crypto/`, `docs/workload/`
+- [`docs/middleware-integration.md`](../../docs/middleware-integration.md) — Wiring an engine into
+  web middleware
+- One page per protocol under `docs/auth/`, `docs/tokens/`, `docs/sso/`, `docs/pki/`,
+  `docs/network/`, `docs/crypto/`, `docs/workload/`
 
 API documentation is generated with `cargo doc --all-features` and published to
 [docs.rs/iam-pdp](https://docs.rs/iam-pdp).
@@ -233,9 +239,9 @@ long-term scope boundary.
 
 ## Contributing
 
-Contributions are welcome. Please open an issue before submitting a large PR so the approach can
-be discussed first. All public items must be documented; `cargo doc --all-features` must produce
-no warnings. Tests must pass with `cargo test --all-features`.
+Contributions are welcome. Please open an issue before submitting a large PR so the approach can be
+discussed first. All public items must be documented; `cargo doc --all-features` must produce no
+warnings. Tests must pass with `cargo test --all-features`.
 
 ## License
 

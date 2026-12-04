@@ -2,11 +2,17 @@
 
 ## What is it?
 
-**Risk-Based Authentication** (RBA), also called **Adaptive Authentication**, is an approach that dynamically adjusts the required authentication level based on the estimated risk of each login attempt. Rather than applying the same authentication level to all accesses, RBA evaluates the context and requires an authentication effort proportional to the risk.
+**Risk-Based Authentication** (RBA), also called **Adaptive Authentication**, is an approach that
+dynamically adjusts the required authentication level based on the estimated risk of each login
+attempt. Rather than applying the same authentication level to all accesses, RBA evaluates the
+context and requires an authentication effort proportional to the risk.
 
-The core idea is simple: if Alice logs in from her usual Mac, in Paris, at 9 a.m., with the same browser as yesterday, the risk is low — her password is enough. If Alice logs in from an IP address in Russia, at 3 a.m., from an unknown browser, the risk is high — a second factor is required.
+The core idea is simple: if Alice logs in from her usual Mac, in Paris, at 9 a.m., with the same
+browser as yesterday, the risk is low — her password is enough. If Alice logs in from an IP address
+in Russia, at 3 a.m., from an unknown browser, the risk is high — a second factor is required.
 
-RBA is officially recognized in **NIST SP 800-63B** as a mechanism for adapting the assurance level to the context.
+RBA is officially recognized in **NIST SP 800-63B** as a mechanism for adapting the assurance level
+to the context.
 
 ## How it works
 
@@ -59,7 +65,8 @@ score += velocity_score        // 0-25
 
 **Multiplicative**: factors are multiplied (amplifies combined risks).
 
-**ML-based**: model trained on login history. More accurate, more complex. Can detect subtle patterns.
+**ML-based**: model trained on login history. More accurate, more complex. Can detect subtle
+patterns.
 
 ### Adaptive decision
 
@@ -74,7 +81,8 @@ Risk Score → Action
 
 ### Impossible Travel Detection
 
-A particularly powerful risk signal: if a user logs in from Paris, and 30 minutes later from Tokyo, it is physically impossible.
+A particularly powerful risk signal: if a user logs in from Paris, and 30 minutes later from Tokyo,
+it is physically impossible.
 
 ```
 Last login : Paris (48.8566° N, 2.3522° E), 10:00 UTC
@@ -98,12 +106,16 @@ Required speed: 9700 / 0.5h = 19400 km/h → IMPOSSIBLE
 
 - **Risk Score**: numeric value (0-100) representing the estimated risk of the attempt.
 - **Risk Signal**: individual risk indicator (suspicious IP, new device, etc.).
-- **Step-up Authentication**: requesting an additional authentication factor when the risk exceeds a threshold.
-- **Device Fingerprinting**: identifying a device via collected attributes (User-Agent, timezone, screen resolution, canvas fingerprint, etc.).
+- **Step-up Authentication**: requesting an additional authentication factor when the risk exceeds a
+  threshold.
+- **Device Fingerprinting**: identifying a device via collected attributes (User-Agent, timezone,
+  screen resolution, canvas fingerprint, etc.).
 - **Impossible Travel**: detection of a geographically impossible login given the previous login.
 - **Credential Stuffing**: automated use of login/password pairs from data leaks.
-- **Behavioral Biometrics**: analysis of behavioral patterns (typing speed, mouse movement) to identify the user.
-- **AAL (Authentication Assurance Level)**: authentication assurance level according to NIST SP 800-63B (AAL1, AAL2, AAL3).
+- **Behavioral Biometrics**: analysis of behavioral patterns (typing speed, mouse movement) to
+  identify the user.
+- **AAL (Authentication Assurance Level)**: authentication assurance level according to NIST SP
+  800-63B (AAL1, AAL2, AAL3).
 
 ## Integration with NIST AAL
 
@@ -115,7 +127,8 @@ High risk score → raise to AAL2 de facto
 Critical risk score → raise to AAL3 or block
 ```
 
-RBA can also **lower** friction: a resource that would normally require AAL2 may be accessible with AAL1 if the context is very well known and the score very low.
+RBA can also **lower** friction: a resource that would normally require AAL2 may be accessible with
+AAL1 if the context is very well known and the score very low.
 
 ## In iam-pdp
 
@@ -172,8 +185,10 @@ risk_engine.record_successful_auth(&risk_ctx).await?;
 
 ## References
 
-- [NIST SP 800-63B — Section 7.2: Risk-Based Authentication](https://pages.nist.gov/800-63-3/sp800-63b.html)
+- [NIST SP 800-63B — Section 7.2: Risk-Based
+  Authentication](https://pages.nist.gov/800-63-3/sp800-63b.html)
 - [Google BeyondCorp — Context-Aware Access](https://cloud.google.com/beyondcorp)
-- [OWASP — Credential Stuffing Prevention](https://owasp.org/www-community/attacks/Credential_stuffing)
+- [OWASP — Credential Stuffing
+  Prevention](https://owasp.org/www-community/attacks/Credential_stuffing)
 - [ENISA — Risk-based Authentication](https://www.enisa.europa.eu/)
 - [MaxMind GeoIP2](https://www.maxmind.com/en/geoip2-databases)

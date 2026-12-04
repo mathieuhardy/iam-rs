@@ -2,9 +2,14 @@
 
 ## What is it?
 
-**SCEP** (Simple Certificate Enrollment Protocol) is a PKI certificate management protocol originally developed by **Cisco Systems** in the 1990s for the automatic enrollment of network equipment (routers, switches, VPN gateways). Despite its proprietary origins and its security limitations, SCEP has remained the most universally supported protocol for certificate enrollment on mobile devices (MDM), IoT equipment, and network infrastructure.
+**SCEP** (Simple Certificate Enrollment Protocol) is a PKI certificate management protocol
+originally developed by **Cisco Systems** in the 1990s for the automatic enrollment of network
+equipment (routers, switches, VPN gateways). Despite its proprietary origins and its security
+limitations, SCEP has remained the most universally supported protocol for certificate enrollment on
+mobile devices (MDM), IoT equipment, and network infrastructure.
 
-RFC 8894 (Simple Certificate Enrollment Protocol) was published in 2020, officially standardizing what was previously a de facto protocol defined by Cisco documentation.
+RFC 8894 (Simple Certificate Enrollment Protocol) was published in 2020, officially standardizing
+what was previously a de facto protocol defined by Cisco documentation.
 
 ## How it works
 
@@ -20,7 +25,8 @@ POST /scep?operation=PKIOperation  (message in the body)
 
 ### Challenge Password
 
-Initial authentication relies on a **challenge password**: a secret shared out-of-band between the CA and the client. The client includes this password, encrypted, in its enrollment request.
+Initial authentication relies on a **challenge password**: a secret shared out-of-band between the
+CA and the client. The client includes this password, encrypted, in its enrollment request.
 
 ```
 1. The administrator creates an account in the CA with a challenge password
@@ -95,7 +101,8 @@ Client                        SCEP Server (CA/RA)
 SCEP uses CMS (Cryptographic Message Syntax, RFC 5652) to secure the exchanges:
 
 - The CSR is **encrypted** with the CA's public key (DES3 or AES-256).
-- The CMS message is **signed** by the client (with a temporary self-signed certificate for the first enrollment).
+- The CMS message is **signed** by the client (with a temporary self-signed certificate for the
+  first enrollment).
 - The response is encrypted and signed by the CA.
 
 **Supported algorithms**:
@@ -105,28 +112,34 @@ SCEP uses CMS (Cryptographic Message Syntax, RFC 5652) to secure the exchanges:
 
 ## What is it used for?
 
-- **MDM (Mobile Device Management)**: iOS and Android natively support SCEP for enrolling enterprise WiFi certificates (WPA2-Enterprise EAP-TLS) via MDM (Jamf, Microsoft Intune, Apple DEP).
+- **MDM (Mobile Device Management)**: iOS and Android natively support SCEP for enrolling enterprise
+  WiFi certificates (WPA2-Enterprise EAP-TLS) via MDM (Jamf, Microsoft Intune, Apple DEP).
 - **Cisco/other network equipment**: IOS, NX-OS, Palo Alto Networks natively support SCEP.
 - **IoT**: resource-constrained devices able to make simple HTTP requests.
 - **VPN clients**: some VPN clients use SCEP to obtain their authentication certificate.
 
 ## Key terms
 
-- **PKIOperation**: main SCEP operation. Types: PKCSReq (enrollment), GetCertInitial (polling), GetCert (retrieval), GetCRL.
-- **Challenge password**: secret shared out-of-band to authenticate the initial enrollment. Included in the CSR.
+- **PKIOperation**: main SCEP operation. Types: PKCSReq (enrollment), GetCertInitial (polling),
+  GetCert (retrieval), GetCRL.
+- **Challenge password**: secret shared out-of-band to authenticate the initial enrollment. Included
+  in the CSR.
 - **CMS/PKCS#7**: signed/encrypted cryptographic message format used by SCEP.
 - **PENDING**: status returned when manual approval is required.
 - **GetCACaps**: capability discovery (supported algorithms, features).
-- **Self-signed certificate**: temporary self-signed certificate that the client creates to sign its first SCEP request.
+- **Self-signed certificate**: temporary self-signed certificate that the client creates to sign its
+  first SCEP request.
 - **CertRep**: response message containing the issued certificate.
 
 ## SCEP limitations
 
 SCEP has several limitations inherited from its design in the 1990s:
 
-1. **Weak challenge password**: typically a simple password. If intercepted, it allows requesting fraudulent certificates.
+1. **Weak challenge password**: typically a simple password. If intercepted, it allows requesting
+   fraudulent certificates.
 2. **DES3 and MD5 still supported**: make sure strong algorithms are configured.
-3. **No native secure transport**: SCEP was designed for HTTP, HTTPS is an add-on (GetCACaps: `POSTPKIOperation`).
+3. **No native secure transport**: SCEP was designed for HTTP, HTTPS is an add-on (GetCACaps:
+   `POSTPKIOperation`).
 4. **Synchronous polling**: manual approval requires polling, no push notification.
 5. **No standard revocation**: GetCRL is available but revocation push is not provided for.
 
@@ -187,7 +200,11 @@ let renewed = scep.reenroll(new_csr, new_key, &existing_cert, &existing_key).awa
 ## References
 
 - [RFC 8894 — Simple Certificate Enrollment Protocol](https://www.rfc-editor.org/rfc/rfc8894)
-- [Apple — MDM Protocol Reference — SCEP](https://developer.apple.com/documentation/devicemanagement/implementing-certificate-enrollment)
-- [Microsoft Intune — SCEP Profile](https://learn.microsoft.com/en-us/mem/intune/protect/certificates-scep-configure)
-- [Cisco — SCEP Configuration Guide](https://www.cisco.com/c/en/us/td/docs/ios/sec_user_services/configuration/guide/convert/sec_enroll_certs_xe_book/sec_pki_scep.html)
-- [NDES (Network Device Enrollment Service) — Microsoft](https://learn.microsoft.com/en-us/mem/intune/protect/certificate-authority-add-scep-overview)
+- [Apple — MDM Protocol Reference —
+  SCEP](https://developer.apple.com/documentation/devicemanagement/implementing-certificate-enrollment)
+- [Microsoft Intune — SCEP
+  Profile](https://learn.microsoft.com/en-us/mem/intune/protect/certificates-scep-configure)
+- [Cisco — SCEP Configuration
+  Guide](https://www.cisco.com/c/en/us/td/docs/ios/sec_user_services/configuration/guide/convert/sec_enroll_certs_xe_book/sec_pki_scep.html)
+- [NDES (Network Device Enrollment Service) —
+  Microsoft](https://learn.microsoft.com/en-us/mem/intune/protect/certificate-authority-add-scep-overview)

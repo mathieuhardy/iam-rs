@@ -2,11 +2,18 @@
 
 ## What is it?
 
-**Policy-Based Access Control** (PBAC) is an authorization model that combines and unifies several paradigms (RBAC, ABAC, ReBAC) in the form of expressive policies. Rather than a distinct model, PBAC is a **composition architecture**: a PBAC policy can specify role, attribute, relationship, and assurance requirements in a unified structure.
+**Policy-Based Access Control** (PBAC) is an authorization model that combines and unifies several
+paradigms (RBAC, ABAC, ReBAC) in the form of expressive policies. Rather than a distinct model, PBAC
+is a **composition architecture**: a PBAC policy can specify role, attribute, relationship, and
+assurance requirements in a unified structure.
 
-In `iam-pdp`, PBAC is the high-level model that orchestrates the others. A PBAC policy can express: "access is permitted if the user has the `manager` role OR (has the attribute `department == finance` AND their assurance level is AAL2)".
+In `iam-pdp`, PBAC is the high-level model that orchestrates the others. A PBAC policy can express:
+"access is permitted if the user has the `manager` role OR (has the attribute `department ==
+finance` AND their assurance level is AAL2)".
 
-The key distinction from pure ABAC: PBAC explicitly includes **authentication assurance requirements** (NIST AAL) as a policy condition. Authorization depends not only on who you are, but also on **how** you proved your identity.
+The key distinction from pure ABAC: PBAC explicitly includes **authentication assurance
+requirements** (NIST AAL) as a policy condition. Authorization depends not only on who you are, but
+also on **how** you proved your identity.
 
 ## How it works
 
@@ -42,7 +49,8 @@ PBAC policy:
   - Result if AAL1: Decision::StepUp { required_aal: Aal2 }
 ```
 
-If an administrator is authenticated only by password (AAL1), the decision is not `Deny` but `StepUp`: the user must re-authenticate with MFA before accessing the resource.
+If an administrator is authenticated only by password (AAL1), the decision is not `Deny` but
+`StepUp`: the user must re-authenticate with MFA before accessing the resource.
 
 ### Combining algorithms
 
@@ -57,10 +65,14 @@ See `docs/authz/combining-algorithms.md` for details.
 
 ## What is it used for?
 
-- **Critical systems**: healthcare, finance, defense. Policies can require both a specific role AND strong authentication (AAL3 with a hardware token) for sensitive actions.
-- **Zero Trust architectures**: each access is re-evaluated with the full context (identity + assurance + attributes + relationships).
-- **Regulatory compliance**: GDPR, HIPAA, SOC2 impose precise policies that combine several dimensions.
-- **Multi-tenant SaaS**: each tenant can have its own RBAC/ABAC policies, composed with system policies.
+- **Critical systems**: healthcare, finance, defense. Policies can require both a specific role AND
+  strong authentication (AAL3 with a hardware token) for sensitive actions.
+- **Zero Trust architectures**: each access is re-evaluated with the full context (identity +
+  assurance + attributes + relationships).
+- **Regulatory compliance**: GDPR, HIPAA, SOC2 impose precise policies that combine several
+  dimensions.
+- **Multi-tenant SaaS**: each tenant can have its own RBAC/ABAC policies, composed with system
+  policies.
 
 ## Key terms
 

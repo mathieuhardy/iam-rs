@@ -2,11 +2,16 @@
 
 ## What is it?
 
-**ACME** (Automatic Certificate Management Environment, RFC 8555) is a protocol that fully automates obtaining, renewing and revoking TLS certificates from a Certificate Authority. It was developed by the ISRG (Internet Security Research Group) to power **Let's Encrypt**, the free CA that revolutionized HTTPS deployment in 2015.
+**ACME** (Automatic Certificate Management Environment, RFC 8555) is a protocol that fully automates
+obtaining, renewing and revoking TLS certificates from a Certificate Authority. It was developed by
+the ISRG (Internet Security Research Group) to power **Let's Encrypt**, the free CA that
+revolutionized HTTPS deployment in 2015.
 
-Before ACME, obtaining a TLS certificate required costly manual processes (filling in forms, sending emails, waiting for validation) that took days. ACME reduces this to a few seconds, fully automated.
+Before ACME, obtaining a TLS certificate required costly manual processes (filling in forms, sending
+emails, waiting for validation) that took days. ACME reduces this to a few seconds, fully automated.
 
-ACME is now supported by many CAs (Let's Encrypt, ZeroSSL, Buypass, DigiCert) and by the whole tool ecosystem (Certbot, Caddy, Traefik, cert-manager).
+ACME is now supported by many CAs (Let's Encrypt, ZeroSSL, Buypass, DigiCert) and by the whole tool
+ecosystem (Certbot, Caddy, Traefik, cert-manager).
 
 ## How it works
 
@@ -76,7 +81,8 @@ ACME Client                           ACME Server (CA)
 
 ### Wildcard certificates with DNS-01
 
-Wildcard certificates (`*.example.com`) cover all direct subdomains. They can only be obtained via DNS-01 (it is the only way to prove control of the domain without HTTP access to each subdomain).
+Wildcard certificates (`*.example.com`) cover all direct subdomains. They can only be obtained via
+DNS-01 (it is the only way to prove control of the domain without HTTP access to each subdomain).
 
 ```
 Challenge for *.example.com:
@@ -91,7 +97,8 @@ Resulting certificate:
 ## What is it used for?
 
 - **Automatic TLS certificates** for web servers (Nginx, Caddy, Traefik).
-- **Automatic renewal**: Let's Encrypt certificates expire after 90 days. ACME allows renewal without human intervention.
+- **Automatic renewal**: Let's Encrypt certificates expire after 90 days. ACME allows renewal
+  without human intervention.
 - **Internal PKI**: CAs like Step CA, Vault PKI and NetBox support ACME for internal PKIs.
 - **Kubernetes**: cert-manager uses ACME to issue TLS certificates for Ingresses.
 
@@ -101,13 +108,15 @@ Resulting certificate:
 - **Order**: certificate request for one or more identifiers (domains).
 - **Authorization**: process of validating control of an identifier.
 - **Challenge**: proof mechanism (HTTP-01, DNS-01, TLS-ALPN-01).
-- **CSR (Certificate Signing Request)**: signed request containing the public key and the desired SANs.
+- **CSR (Certificate Signing Request)**: signed request containing the public key and the desired
+  SANs.
 - **JWS (JSON Web Signature)**: ACME uses JWS to sign all its requests.
 - **Nonce**: single-use value included in each request to prevent replays.
 
 ## Automatic renewal
 
-Let's Encrypt issues certificates valid for 90 days. Renewal should be done around day 60 (30 days before expiry).
+Let's Encrypt issues certificates valid for 90 days. Renewal should be done around day 60 (30 days
+before expiry).
 
 ```
 Day 0 : Certificate issued (valid for 90 days)
@@ -117,11 +126,13 @@ Day 60: Renewal triggered (30 days ahead)
 Day 90: Old certificate expires
 ```
 
-Certbot (the official client) installs a cron job or systemd timer that checks and renews automatically.
+Certbot (the official client) installs a cron job or systemd timer that checks and renews
+automatically.
 
 ## In iam-pdp
 
-`iam-pdp` can use ACME to obtain its own TLS certificates or to manage certificates on behalf of its services:
+`iam-pdp` can use ACME to obtain its own TLS certificates or to manage certificates on behalf of its
+services:
 
 ```rust
 use iam_pdp::pki::acme::{AcmeClient, AcmeConfig, ChallengeType, DnsProvider};

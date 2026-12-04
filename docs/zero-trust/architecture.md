@@ -2,11 +2,18 @@
 
 ## What is it?
 
-**Zero Trust** is a security model based on the principle "**Never trust, always verify**". It stands in contrast to the traditional "castle-and-moat" model, where the internal network is considered trusted and protections are concentrated on the perimeter.
+**Zero Trust** is a security model based on the principle "**Never trust, always verify**". It
+stands in contrast to the traditional "castle-and-moat" model, where the internal network is
+considered trusted and protections are concentrated on the perimeter.
 
-The origin of Zero Trust goes back to John Kindervag (Forrester Research, 2010), but it was **Google BeyondCorp** (2014) that popularized the approach by putting it into production at large scale: Google migrated its ~50,000 employees from a traditional VPN to a model where every access is verified regardless of network location.
+The origin of Zero Trust goes back to John Kindervag (Forrester Research, 2010), but it was **Google
+BeyondCorp** (2014) that popularized the approach by putting it into production at large scale:
+Google migrated its ~50,000 employees from a traditional VPN to a model where every access is
+verified regardless of network location.
 
-The fundamental problem with the perimeter model: once an attacker is "inside" (via phishing, lateral movement, insider threat), they can access everything freely. Zero Trust eliminates this concept of "inside" and "outside".
+The fundamental problem with the perimeter model: once an attacker is "inside" (via phishing,
+lateral movement, insider threat), they can access everything freely. Zero Trust eliminates this
+concept of "inside" and "outside".
 
 ## The 5 Zero Trust pillars
 
@@ -29,15 +36,20 @@ The fundamental problem with the perimeter model: once an attacker is "inside" (
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-**Pillar 1 — Identity**: verify the identity of every user and service. Strong MFA (AAL2+), privileged identity management, Zero Trust for service accounts.
+**Pillar 1 — Identity**: verify the identity of every user and service. Strong MFA (AAL2+),
+privileged identity management, Zero Trust for service accounts.
 
-**Pillar 2 — Device**: ensure the device is managed, patched, and healthy. MDM (Mobile Device Management), EDR (Endpoint Detection and Response), compliance check before granting access.
+**Pillar 2 — Device**: ensure the device is managed, patched, and healthy. MDM (Mobile Device
+Management), EDR (Endpoint Detection and Response), compliance check before granting access.
 
-**Pillar 3 — Network**: micro-segmentation. No more "trusted" network. All connections are authenticated, even between internal services. mTLS, SPIFFE/SPIRE.
+**Pillar 3 — Network**: micro-segmentation. No more "trusted" network. All connections are
+authenticated, even between internal services. mTLS, SPIFFE/SPIRE.
 
-**Pillar 4 — Application**: fine-grained access control on applications. RBAC/ABAC/PBAC. Every endpoint is protected.
+**Pillar 4 — Application**: fine-grained access control on applications. RBAC/ABAC/PBAC. Every
+endpoint is protected.
 
-**Pillar 5 — Data**: encryption of data at rest and in transit. DLP (Data Loss Prevention). Data classification.
+**Pillar 5 — Data**: encryption of data at rest and in transit. DLP (Data Loss Prevention). Data
+classification.
 
 ## Implicit trust vs Explicit verification
 
@@ -84,7 +96,8 @@ t=X    : Role change or admin session revocation
 
 ## Micro-segmentation
 
-Micro-segmentation replaces traditional VLANs (macro-segmentation) with access policies between individual workloads:
+Micro-segmentation replaces traditional VLANs (macro-segmentation) with access policies between
+individual workloads:
 
 ```
 Traditional model (VLAN):
@@ -160,17 +173,23 @@ In 2020, NIST published the fundamental principles of Zero Trust:
 4. Access is determined by dynamic policy.
 5. The organization monitors and measures the integrity and security posture of all assets.
 6. Authentication and authorization are dynamic and strictly enforced before any access.
-7. The organization collects information about assets, network infrastructure, and communications to improve its security posture.
+7. The organization collects information about assets, network infrastructure, and communications to
+   improve its security posture.
 
 ## Key terms
 
-- **BeyondCorp**: Google's Zero Trust implementation. Access is granted based on identity and device, not network location.
-- **ZTNA (Zero Trust Network Access)**: a product category replacing traditional VPNs with contextual access.
+- **BeyondCorp**: Google's Zero Trust implementation. Access is granted based on identity and
+  device, not network location.
+- **ZTNA (Zero Trust Network Access)**: a product category replacing traditional VPNs with
+  contextual access.
 - **Micro-segmentation**: isolation of individual workloads with explicit access policies.
 - **Continuous verification**: periodic re-verification of identity and context, not only at login.
-- **Device posture**: security state of a device (patch level, MDM enrollment, active anti-virus...).
-- **Lateral movement**: an attacker's movement between systems after initial compromise. Zero Trust limits its scope.
-- **SASE (Secure Access Service Edge)**: convergence of networking and security in the cloud (Zscaler, Cloudflare, etc.).
+- **Device posture**: security state of a device (patch level, MDM enrollment, active
+  anti-virus...).
+- **Lateral movement**: an attacker's movement between systems after initial compromise. Zero Trust
+  limits its scope.
+- **SASE (Secure Access Service Edge)**: convergence of networking and security in the cloud
+  (Zscaler, Cloudflare, etc.).
 
 ## In iam-pdp
 
@@ -228,9 +247,12 @@ async fn zero_trust_check(
 
 ## References
 
-- [NIST SP 800-207 — Zero Trust Architecture](https://csrc.nist.gov/publications/detail/sp/800-207/final)
+- [NIST SP 800-207 — Zero Trust
+  Architecture](https://csrc.nist.gov/publications/detail/sp/800-207/final)
 - [Google BeyondCorp — Research Papers](https://research.google/pubs/?area=cloud-computing)
-- [Forrester Zero Trust Extended Framework](https://www.forrester.com/report/the-zero-trust-extended-zte-ecosystem/RES157619)
+- [Forrester Zero Trust Extended
+  Framework](https://www.forrester.com/report/the-zero-trust-extended-zte-ecosystem/RES157619)
 - [CISA Zero Trust Maturity Model](https://www.cisa.gov/zero-trust-maturity-model)
 - [ANSSI — Zero Trust recommendations](https://www.ssi.gouv.fr/)
-- [Cloudflare — What is Zero Trust?](https://www.cloudflare.com/learning/security/glossary/what-is-zero-trust/)
+- [Cloudflare — What is Zero
+  Trust?](https://www.cloudflare.com/learning/security/glossary/what-is-zero-trust/)

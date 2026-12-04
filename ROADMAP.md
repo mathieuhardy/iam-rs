@@ -142,7 +142,7 @@ sources were lost; the crate is rebuilt from how `iam-pdp` uses it.
 
 **Version:** `iam-pip` v0.1.0
 
-**Status:** 🚧 in progress — T0–T3 and T9 delivered, T4 and T10 half delivered. Every decision is
+**Status:** 🚧 in progress — T0–T3 and T9 delivered, T4, T5 and T10 half delivered. Every decision
 settled.
 
 **Objective:** Freeze the traits the D2 engines consume. After v0.1.0, any breaking change requires
@@ -183,7 +183,7 @@ documented and the README example runs as a doctest; `cargo clippy --workspace -
 | [T2](#t2--piperror-and-entitykind) | `PipError` and `EntityKind` | ✅ |
 | [T3](#t3--attributevalue-and-attributes) | `AttributeValue` and `Attributes` | ✅ |
 | [T4](#t4--associated-id-types) | Associated ID types | 🚧 |
-| [T5](#t5--rbac-drop-rolehierarchy) | RBAC: drop `RoleHierarchy` | ⬜ |
+| [T5](#t5--rbac-drop-rolehierarchy) | RBAC: drop `RoleHierarchy` | 🚧 |
 | [T6](#t6--abac-entity-kinded-lookups) | ABAC: entity-kinded lookups | ⬜ |
 | [T7](#t7--rebac-read-only-store) | ReBAC: read-only store, move `Rewrite` | ⬜ |
 | [T8](#t8--pbac-superset-and-ordering) | PBAC: superset and ordering | ⬜ |
@@ -541,12 +541,27 @@ Blanket impls for `&T`, `Box<T>` and `Arc<T>` were part of this task and moved t
 
 ##### T5 — RBAC: drop `RoleHierarchy`
 
-⬜ To do. Applies [P1-D7](#p1-d7--rbac-role-hierarchy).
+🚧 In progress. Applies [P1-D7](#p1-d7--rbac-role-hierarchy).
 
-- Remove the `RoleHierarchy` trait.
-- Document that `get_permissions_for` returns direct permissions only.
-- Drop the `resource:action` convention: P1-D5 makes `Permission` the integrator's type, which
+- ✅ Remove the `RoleHierarchy` trait, along with its mentions in the `iam-pip` crate docs and
+  README, `docs/architecture.md` and `docs/authz/rbac.md`.
+- ✅ Document that `get_permissions_for` returns direct permissions only.
+- ⬜ Drop the `resource:action` convention: P1-D5 makes `Permission` the integrator's type, which
   cannot carry a string convention.
+
+The only place where the library itself relies on that convention is `IamEngine::check` in
+`crates/iam-pdp/src/engine/mod.rs`, which does `permission.split_once(':')`. Every other
+`"documents:read"` in the workspace is fixture or example data, which stays legitimate under
+`Permission = String`. Removing the split leaves `check` with no way to derive `(resource, action)`
+from a `&str`, so it has to be dropped or re-signed; since `IamEngine` belongs to
+[D5](#d5--iamengine), this item may move there instead. Open.
+
+**Also surfaced here.** [P1-D7](#p1-d7--rbac-role-hierarchy) states that the PDP does traversal and
+cycle detection. `RbacEngine::has_permission` walks a single level of `parent_roles` with no cycle
+detection, and its comment claims deep traversal is the implementation's job — the opposite of the
+decision. Now that `RoleHierarchy` is gone, `parent_roles` is the only source of truth and nothing
+implements the deep walk. Neither the success criterion below nor
+[D2](#d2--authorization-engines) covers it. Unassigned.
 
 **Done when:** `RbacEngine` in `iam-pdp` compiles against the new trait.
 

@@ -118,7 +118,7 @@ RBAC and ABAC are complementary in PBAC (Policy-Based Access Control).
 ## In iam-pdp
 
 ```rust
-use iam_pdp::authz::rbac::{Role, Permission, RbacPolicy, RoleHierarchy};
+use iam_pdp::authz::rbac::{Role, Permission, RbacPolicy};
 use iam_pdp::authz::{Action, Resource, Decision};
 
 // Definition of roles and permissions

@@ -2,7 +2,7 @@
 
 use crate::error::IamError;
 
-pub use iam_pip::rbac::{PolicyStore, Role, RoleHierarchy};
+pub use iam_pip::rbac::{PolicyStore, Role};
 
 /// An RBAC authorization engine backed by a [`PolicyStore`].
 ///

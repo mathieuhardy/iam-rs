@@ -10,7 +10,7 @@
 //!
 //! | Module | Trait(s) | Consumed by |
 //! |--------|----------|-------------|
-//! | [`rbac`] | [`rbac::PolicyStore`], [`rbac::RoleHierarchy`] | RBAC engines |
+//! | [`rbac`] | [`rbac::PolicyStore`] | RBAC engines |
 //! | [`abac`] | [`abac::AttributeProvider`] | ABAC engines |
 //! | [`rebac`] | [`rebac::RelationshipStore`] | ReBAC (Zanzibar-style) engines |
 //! | [`pbac`] | [`pbac::PolicyRepository`] | PBAC engines |

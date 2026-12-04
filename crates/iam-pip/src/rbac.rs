@@ -38,13 +38,3 @@ pub trait PolicyStore: Send + Sync {
         role_id: &Self::RoleId,
     ) -> Result<Vec<Self::Permission>, PipError>;
 }
-
-/// Source of the role inheritance graph, for engines that resolve hierarchies
-/// deeper than the direct parents carried by [`Role`].
-pub trait RoleHierarchy: Send + Sync {
-    /// Role identifier.
-    type RoleId;
-
-    /// Direct parents of `role_id`.
-    fn parents_of(&self, role_id: &Self::RoleId) -> Result<Vec<Self::RoleId>, PipError>;
-}

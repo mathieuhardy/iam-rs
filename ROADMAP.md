@@ -321,10 +321,26 @@ pub struct Role<RoleId> { /* … */ }
 - **Dyn-compatible** — yes. No method is generic, so the only cost is spelling the associated types
   out: `dyn PolicyStore<PrincipalId = Uuid, RoleId = Uuid, Permission = String>`. Pinned by a
   compile-time test per trait.
-- **Blanket impls** — yes, for `&T`, `Box<T>` and `Arc<T>`, so one store can be shared between
-  several `IamEngine` instances without a wrapper.
+- **Blanket impls** — deferred to [D5](#d5--iamengine), out of P1. The motivation is sharing one
+  store between several `IamEngine` instances; `IamEngine` does not exist yet and nothing in the
+  workspace shares a store today. Adding impls later is backward compatible, so the v0.1.0 freeze
+  does not close the door, whereas deciding now would reserve `&T`, `Box<T>` and `Arc<T>`
+  permanently — an integrator could never write their own `impl PolicyStore for &MyStore` — for a
+  need that is still hypothetical.
 
-**Blocks:** T4.
+  Two notes carried to D5, so the question is not reopened from scratch:
+
+  - `Arc<T>` does not inherit the impls of `T`. An alias `type SharedStore = Arc<MyStore>` does
+    not satisfy `S: PolicyStore`; without the blanket impl every integrator writes a newtype and
+    forwards each method by hand. `T: ?Sized` on the impls is what additionally makes
+    `Box<dyn PolicyStore<…>>` implement `PolicyStore`, which is the only way the dyn-compatibility
+    above buys anything for engines that take their store by value.
+  - A `Store: Clone` bound on the engines is not a substitute. The engines never clone their store
+    — cloning happens at the call site, before `new` — so the bound authorizes nothing and only
+    excludes stores that are not `Clone`. And `Clone` does not mean shared: cloning a
+    `RwLock`-backed store deep-copies it, leaving two engines whose state diverges silently.
+
+**Blocks:** T4, D5.
 
 ##### P1-D7 — RBAC role hierarchy
 
@@ -513,8 +529,10 @@ need extra fields?
   `AccessRequest` carries `String`s and nothing can turn them into arbitrary store types. A store
   with other types keeps `check()` but gets no `Authorizer`, so it cannot go into a `CompositePdp`.
 - ✅ `RoleHierarchy` is made generic here and removed in [T5](#t5--rbac-drop-rolehierarchy).
-- ⬜ Blanket impls of every trait for `&T`, `Box<T>` and `Arc<T>`.
 - ⬜ Compile-time test pinning each trait as `dyn Trait` with its associated types spelled out.
+
+Blanket impls for `&T`, `Box<T>` and `Arc<T>` were part of this task and moved to
+[D5](#d5--iamengine); see [P1-D6](#p1-d6--trait-conventions) for why.
 
 **Done when:** `iam-pip` and `iam-pdp` compile, and a compile-time test pins each trait as
 `dyn Trait` with its associated types spelled out.
@@ -870,6 +888,12 @@ using the `memory` feature: `crates/iam-pdp/examples/basic-web-middleware.rs`.
   authorization runs.
 - **Audit integration** *(logic)* — emits an `AuditEvent` to the registered `AuditSink` on every
   call.
+- **Blanket impls** *(in `iam-pip`, minor bump)* — every `iam-pip` trait implemented for `&T`,
+  `Box<T>` and `Arc<T>`, forwarding the associated types, with `T: ?Sized`. Deferred here from
+  [P1-D6](#p1-d6--trait-conventions): this is the phase where one store first has to back several
+  `IamEngine` instances without a wrapper. Extend the compile-time `dyn` test of
+  [T4](#t4--associated-id-types) to cover the three wrappers. Scope the impls to the wrappers
+  actually needed — `Arc<T>` alone may be enough.
 
 **Success criterion:** `crates/iam-pdp/examples/basic-web-middleware.rs` compiles and runs with
 `cargo run --example basic-web-middleware --features memory,web`. Integration tests cover login

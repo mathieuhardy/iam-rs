@@ -28,7 +28,7 @@ pub mod fixture {
 /// - `(bob, viewer, doc:42)`
 pub trait RelationshipStoreHarness {
     /// The store under test.
-    type Store: RelationshipStore;
+    type Store: RelationshipStore<Subject = String, Object = String>;
 
     /// A store filled with the fixture above.
     fn store() -> Self::Store;

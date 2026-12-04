@@ -5,6 +5,7 @@
 
 use super::{AccessRequest, Decision};
 use crate::error::IamError;
+use crate::identity::{PrincipalId, ResourceId};
 
 pub use iam_pip::rebac::{Relation, Relationship, RelationshipStore, Rewrite};
 
@@ -25,11 +26,15 @@ impl<S: RelationshipStore> RebacEngine<S> {
     /// Return `true` if `subject` has `relation` on `object` (direct or computed).
     pub fn check(
         &self,
-        subject: &str,
+        subject: &S::Subject,
         relation: &Relation,
-        object: &str,
-    ) -> Result<bool, IamError> {
-        let direct = Relationship::new(subject, relation.clone(), object);
+        object: &S::Object,
+    ) -> Result<bool, IamError>
+    where
+        S::Subject: Clone,
+        S::Object: Clone,
+    {
+        let direct = Relationship::new(subject.clone(), relation.clone(), object.clone());
         if self.store.exists(&direct)? {
             return Ok(true);
         }
@@ -37,7 +42,8 @@ impl<S: RelationshipStore> RebacEngine<S> {
         for rewrite in &self.rewrites {
             if &rewrite.relation == relation {
                 for base in &rewrite.union_of {
-                    let base_relationship = Relationship::new(subject, base.clone(), object);
+                    let base_relationship =
+                        Relationship::new(subject.clone(), base.clone(), object.clone());
                     if self.store.exists(&base_relationship)? {
                         return Ok(true);
                     }
@@ -48,7 +54,9 @@ impl<S: RelationshipStore> RebacEngine<S> {
     }
 }
 
-impl<S: RelationshipStore + Send + Sync> super::Authorizer for RebacEngine<S> {
+impl<S: RelationshipStore<Subject = PrincipalId, Object = ResourceId> + Send + Sync>
+    super::Authorizer for RebacEngine<S>
+{
     fn authorize(&self, request: &AccessRequest) -> Decision {
         match self.check(&request.subject.id, &request.action, &request.resource) {
             Ok(true) => Decision::allow_with_reason("relationship relationship found"),

@@ -2,9 +2,6 @@
 
 use crate::PipError;
 
-/// A permission string, conventionally `"resource:action"` (e.g. `"documents:read"`).
-pub type Permission = String;
-
 /// A role and its direct parents.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Role<RoleId> {
@@ -20,19 +17,34 @@ pub struct Role<RoleId> {
 
 /// Source of role assignments and role permissions.
 pub trait PolicyStore: Send + Sync {
+    /// Principal identifier to be provided when implementing this trait.
+    type PrincipalId;
+
     /// Role identifier to be provided when implementing this trait.
     type RoleId;
 
+    /// Permission type
+    type Permission;
+
     /// Roles directly assigned to `principal_id`.
-    fn get_roles_for(&self, principal_id: &str) -> Result<Vec<Role<Self::RoleId>>, PipError>;
+    fn get_roles_for(
+        &self,
+        principal_id: &Self::PrincipalId,
+    ) -> Result<Vec<Role<Self::RoleId>>, PipError>;
 
     /// Permissions directly granted to `role_id` (inherited ones excluded).
-    fn get_permissions_for(&self, role_id: &Self::RoleId) -> Result<Vec<Permission>, PipError>;
+    fn get_permissions_for(
+        &self,
+        role_id: &Self::RoleId,
+    ) -> Result<Vec<Self::Permission>, PipError>;
 }
 
 /// Source of the role inheritance graph, for engines that resolve hierarchies
 /// deeper than the direct parents carried by [`Role`].
-pub trait RoleHierarchy<RoleId>: Send + Sync {
+pub trait RoleHierarchy: Send + Sync {
+    /// Role identifier.
+    type RoleId;
+
     /// Direct parents of `role_id`.
-    fn parents_of(&self, role_id: &RoleId) -> Result<Vec<RoleId>, PipError>;
+    fn parents_of(&self, role_id: &Self::RoleId) -> Result<Vec<Self::RoleId>, PipError>;
 }

@@ -8,7 +8,7 @@ use std::fmt;
 /// attribute lookup, so that a consumer can tell a missing role from a missing
 /// principal, and so that one identifier space can be split by kind (`"alice"`
 /// may name both a principal and a resource).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum EntityKind {
     /// A stored policy.
     Policy,
@@ -16,11 +16,11 @@ pub enum EntityKind {
     /// A subject: user, service account, device, ...
     Principal,
 
-    /// A role in the RBAC model.
-    Role,
-
     /// A resource access is requested on.
     Resource,
+
+    /// A role in the RBAC model.
+    Role,
 }
 
 impl EntityKind {

@@ -30,7 +30,7 @@ pub mod fixture {
 /// | `nobody` | not declared at all |
 pub trait AttributeProviderHarness {
     /// The provider under test.
-    type Provider: AttributeProvider;
+    type Provider: AttributeProvider<EntityId = String>;
 
     /// A provider filled with the fixture above.
     fn provider() -> Self::Provider;
@@ -45,7 +45,7 @@ pub fn run<H: AttributeProviderHarness>() {
     let provider = H::provider();
 
     let attrs = provider
-        .get_attributes(fixture::ALICE)
+        .get_attributes(&fixture::ALICE.to_string())
         .expect("get_attributes on a known entity must succeed");
 
     // Check attributes
@@ -71,12 +71,12 @@ pub fn run<H: AttributeProviderHarness>() {
 
     // Check entity without any attribute
     let bare = provider
-        .get_attributes(fixture::GHOST)
+        .get_attributes(&fixture::GHOST.to_string())
         .expect("a declared entity with no attribute is not an error");
     assert!(bare.is_empty(), "a bare entity yields an empty map");
 
     // Check missing entity
-    match provider.get_attributes(fixture::NOBODY) {
+    match provider.get_attributes(&fixture::NOBODY.to_string()) {
         Err(PipError::NotFound { .. }) => {}
         Err(other) => panic!("an unknown entity must yield NotFound, got {other}"),
         Ok(_) => panic!(

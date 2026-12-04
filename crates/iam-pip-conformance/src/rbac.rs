@@ -38,7 +38,7 @@ pub type HarnessRoleId<H> = <<H as PolicyStoreHarness>::Store as PolicyStore>::R
 /// | [`Self::reader`] | `documents:read`  | — |
 pub trait PolicyStoreHarness {
     /// The store under test.
-    type Store: PolicyStore;
+    type Store: PolicyStore<PrincipalId = String>;
 
     /// A store filled with the fixture above.
     fn store() -> Self::Store;
@@ -58,12 +58,13 @@ pub trait PolicyStoreHarness {
 pub fn run<H: PolicyStoreHarness>()
 where
     HarnessRoleId<H>: PartialEq + Debug,
+    <<H as PolicyStoreHarness>::Store as PolicyStore>::Permission: PartialEq<String> + Debug,
 {
     let store = H::store();
 
     // Existing principal
     let roles = store
-        .get_roles_for(fixture::ALICE)
+        .get_roles_for(&fixture::ALICE.to_string())
         .expect("get_roles_for on a known principal must succeed");
 
     assert_eq!(roles.len(), 1, "alice holds exactly one direct role");
@@ -81,7 +82,7 @@ where
 
     // Missing principal
     let roles = store
-        .get_roles_for(fixture::NOBODY)
+        .get_roles_for(&fixture::NOBODY.to_string())
         .expect("an unknown principal yields an empty vector, not an error");
     assert!(roles.is_empty(), "an unknown principal holds no role");
 

@@ -64,7 +64,7 @@ impl PolicyStore for StaticStore {
             "alice" => Ok(vec![Role {
                 id: "reader".into(),
                 description: None,
-                parent_roles: vec![],
+                junior_roles: vec![],
             }]),
             _ => Ok(vec![]),
         }

@@ -344,13 +344,13 @@ pub struct Role<RoleId> { /* … */ }
 
 ##### P1-D7 — RBAC role hierarchy
 
-**Question.** `Role::parent_roles` and the `RoleHierarchy` trait are two sources of truth for the
+**Question.** `Role::junior_roles` and the `RoleHierarchy` trait are two sources of truth for the
 same thing.
 
 **Options.**
 
-- (a) Keep `parent_roles`, remove `RoleHierarchy`.
-- (b) Remove `parent_roles`, keep `RoleHierarchy`.
+- (a) Keep `junior_roles`, remove `RoleHierarchy`.
+- (b) Remove `junior_roles`, keep `RoleHierarchy`.
 
 **Decided:** (a). The store returns direct parents; the PDP does traversal and cycle detection.
 The `RoleHierarchy` trait goes away.
@@ -563,9 +563,9 @@ which no code ever implemented. [D2](#d2--authorization-engines) replaces this e
 `memory::RbacAuthorizer` in any case.
 
 **Also surfaced here.** [P1-D7](#p1-d7--rbac-role-hierarchy) states that the PDP does traversal and
-cycle detection. `RbacEngine::has_permission` walks a single level of `parent_roles` with no cycle
+cycle detection. `RbacEngine::has_permission` walks a single level of `junior_roles` with no cycle
 detection, and its comment claims deep traversal is the implementation's job — the opposite of the
-decision. Now that `RoleHierarchy` is gone, `parent_roles` is the only source of truth and nothing
+decision. Now that `RoleHierarchy` is gone, `junior_roles` is the only source of truth and nothing
 implements the deep walk. Neither the success criterion below nor
 [D2](#d2--authorization-engines) covers it. Unassigned.
 

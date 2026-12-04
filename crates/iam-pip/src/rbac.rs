@@ -11,8 +11,8 @@ pub struct Role<RoleId> {
     /// Human-readable description.
     pub description: Option<String>,
 
-    /// Roles this role inherits permissions from (direct parents only).
-    pub parent_roles: Vec<RoleId>,
+    /// Roles this role inherits permissions from.
+    pub junior_roles: Vec<RoleId>,
 }
 
 /// Source of role assignments and role permissions.

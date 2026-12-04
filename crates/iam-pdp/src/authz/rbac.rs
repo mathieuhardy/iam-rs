@@ -35,7 +35,7 @@ impl<Store: PolicyStore> RbacEngine<Store> {
                 return Ok(true);
             }
             // Check parent roles (single-level; deep traversal handled by implementations)
-            for parent_id in &role.parent_roles {
+            for parent_id in &role.junior_roles {
                 let parent_perms = self.store.get_permissions_for(parent_id)?;
                 if parent_perms.iter().any(|p| p == permission) {
                     return Ok(true);
@@ -64,7 +64,7 @@ mod tests {
                 "alice" => Ok(vec![Role {
                     id: 1,
                     description: None,
-                    parent_roles: vec![2],
+                    junior_roles: vec![2],
                 }]),
                 _ => Ok(vec![]),
             }

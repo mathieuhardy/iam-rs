@@ -163,7 +163,7 @@ impl iam_pip_conformance::rbac::PolicyStoreHarness for PolicyStoreHarness {
             Role {
                 id: Self::editor(),
                 description: Some(rbac_fixture::EDITOR_DESCRIPTION.to_string()),
-                parent_roles: vec![Self::reader()],
+                junior_roles: vec![Self::reader()],
             },
         );
 

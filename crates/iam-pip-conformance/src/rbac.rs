@@ -97,9 +97,9 @@ where
         "alice's description is set"
     );
     assert_eq!(
-        roles[0].parent_roles,
+        roles[0].junior_roles,
         vec![H::reader()],
-        "a role reports its direct parents"
+        "a role reports its direct childs"
     );
 
     // Missing subject

@@ -1,6 +1,18 @@
 //! Conformance suite for [`RelationshipStore`].
 
+use std::fmt::Debug;
+
 use iam_pip::rebac::{Relationship, RelationshipStore};
+
+/// The subject type of a harness's store.
+pub type HarnessSubject<H> = <<H as RelationshipStoreHarness>::Store as RelationshipStore>::Subject;
+
+/// The relation type of a harness's store.
+pub type HarnessRelation<H> =
+    <<H as RelationshipStoreHarness>::Store as RelationshipStore>::Relation;
+
+/// The object type of a harness's store.
+pub type HarnessObject<H> = <<H as RelationshipStoreHarness>::Store as RelationshipStore>::Object;
 
 /// Fixture data the suite seeds and asserts against.
 ///
@@ -14,6 +26,7 @@ pub mod fixture {
 
     pub const OWNER: &str = "owner";
     pub const VIEWER: &str = "viewer";
+    pub const EDITOR: &str = "editor";
 
     pub const DOC_42: &str = "doc:42";
     pub const DOC_7: &str = "doc:7";
@@ -26,12 +39,41 @@ pub mod fixture {
 /// - `(alice, owner, doc:42)`
 /// - `(alice, viewer, doc:7)`
 /// - `(bob, viewer, doc:42)`
+///
+/// `carol`, `nobody` and the `editor` relation appear in no relationship.
 pub trait RelationshipStoreHarness {
     /// The store under test.
-    type Store: RelationshipStore<Subject = String, Object = String>;
+    type Store: RelationshipStore;
 
     /// A store filled with the fixture above.
     fn store() -> Self::Store;
+
+    /// The fixture's `alice` subject, in the store's own type.
+    fn alice() -> HarnessSubject<Self>;
+
+    /// The fixture's `bob` subject, in the store's own type.
+    fn bob() -> HarnessSubject<Self>;
+
+    /// The fixture's `carol` subject, in the store's own type.
+    fn carol() -> HarnessSubject<Self>;
+
+    /// A subject absent from the fixture, in the store's own type.
+    fn nobody() -> HarnessSubject<Self>;
+
+    /// The fixture's `owner` relation, in the store's own type.
+    fn owner() -> HarnessRelation<Self>;
+
+    /// The fixture's `viewer` relation, in the store's own type.
+    fn viewer() -> HarnessRelation<Self>;
+
+    /// The fixture's `editor` relation, in the store's own type.
+    fn editor() -> HarnessRelation<Self>;
+
+    /// The fixture's `doc:42` object, in the store's own type.
+    fn doc_42() -> HarnessObject<Self>;
+
+    /// The fixture's `doc:7` object, in the store's own type.
+    fn doc_7() -> HarnessObject<Self>;
 }
 
 /// Run the suite against `H`'s store.
@@ -39,73 +81,66 @@ pub trait RelationshipStoreHarness {
 /// # Panics
 ///
 /// Panics on the first promise the store fails to keep.
-pub fn run<H: RelationshipStoreHarness>() {
+pub fn run<H: RelationshipStoreHarness>()
+where
+    HarnessSubject<H>: Clone + PartialEq + Debug,
+    HarnessRelation<H>: Clone + PartialEq + Debug,
+    HarnessObject<H>: Clone + PartialEq + Debug,
+{
     let store = H::store();
 
     assert!(
         store
-            .exists(&Relationship::new(
-                fixture::ALICE,
-                fixture::OWNER,
-                fixture::DOC_42
-            ))
+            .exists(&Relationship::new(H::alice(), H::owner(), H::doc_42()))
             .expect("exists must succeed"),
         "a stored relationship exists"
     );
 
     assert!(
         !store
-            .exists(&Relationship::new(
-                fixture::ALICE,
-                "editor",
-                fixture::DOC_42
-            ))
+            .exists(&Relationship::new(H::alice(), H::editor(), H::doc_42()))
             .expect("exists must succeed"),
         "the relation is part of the key: same subject and object, other relation"
     );
 
     assert!(
         !store
-            .exists(&Relationship::new(
-                fixture::BOB,
-                fixture::OWNER,
-                fixture::DOC_42
-            ))
+            .exists(&Relationship::new(H::bob(), H::owner(), H::doc_42()))
             .expect("exists must succeed"),
         "the subject is part of the key: bob is viewer, not owner"
     );
 
     let pair = store
-        .relationships_for_subject_object(fixture::ALICE, fixture::DOC_42)
+        .relationships_for_subject_object(&H::alice(), &H::doc_42())
         .expect("relationships_for_subject_object must succeed");
     assert_eq!(pair.len(), 1, "alice holds one relation on doc:42");
-    assert_eq!(pair[0].relation, fixture::OWNER);
+    assert_eq!(pair[0].relation, H::owner());
 
     let objects = store
-        .objects_for_subject_relation(fixture::ALICE, &fixture::VIEWER.to_string())
+        .objects_for_subject_relation(&H::alice(), &H::viewer())
         .expect("objects_for_subject_relation must succeed");
     assert_eq!(
         objects,
-        vec![fixture::DOC_7.to_string()],
+        vec![H::doc_7()],
         "alice views doc:7 only; her `owner` relationship must not leak in"
     );
 
     let subjects = store
-        .subjects_for_object_relation(fixture::DOC_42, &fixture::VIEWER.to_string())
+        .subjects_for_object_relation(&H::doc_42(), &H::viewer())
         .expect("subjects_for_object_relation must succeed");
     assert_eq!(
         subjects,
-        vec![fixture::BOB.to_string()],
+        vec![H::bob()],
         "bob views doc:42; alice owns it and must not leak in"
     );
 
     let empty = store
-        .relationships_for_subject_object(fixture::NOBODY, fixture::DOC_42)
+        .relationships_for_subject_object(&H::nobody(), &H::doc_42())
         .expect("an unknown subject is not an error");
     assert!(empty.is_empty(), "an unknown subject holds no relation");
 
     // `write` and `delete` are still on the trait; P1-D9 removes them in T7.
-    let extra = Relationship::new(fixture::CAROL, fixture::VIEWER, fixture::DOC_42);
+    let extra = Relationship::new(H::carol(), H::viewer(), H::doc_42());
 
     store.write(extra.clone()).expect("write must succeed");
     assert!(
@@ -118,7 +153,7 @@ pub fn run<H: RelationshipStoreHarness>() {
         .expect("write must be idempotent");
     assert_eq!(
         store
-            .relationships_for_subject_object(fixture::CAROL, fixture::DOC_42)
+            .relationships_for_subject_object(&H::carol(), &H::doc_42())
             .expect("relationships_for_subject_object must succeed")
             .len(),
         1,

@@ -2,12 +2,9 @@
 
 use crate::PipError;
 
-/// Name of a relation (e.g. `"owner"`, `"viewer"`).
-pub type Relation = String;
-
 /// A relationship `(subject, relation, object)`, e.g. `("alice", "owner", "doc:42")`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct Relationship<Subject, Object> {
+pub struct Relationship<Subject, Relation, Object> {
     /// The subject holding the relation.
     pub subject: Subject,
 
@@ -18,7 +15,7 @@ pub struct Relationship<Subject, Object> {
     pub object: Object,
 }
 
-impl<Subject, Object> Relationship<Subject, Object> {
+impl<Subject, Relation, Object> Relationship<Subject, Relation, Object> {
     /// Build a relationship.
     pub fn new(
         subject: impl Into<Subject>,
@@ -36,7 +33,7 @@ impl<Subject, Object> Relationship<Subject, Object> {
 /// A computed relation: `relation` holds if any relation in `union_of` holds
 /// (e.g. `viewer = owner ∪ editor`).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Rewrite {
+pub struct Rewrite<Relation> {
     /// The computed relation.
     pub relation: Relation,
 
@@ -45,13 +42,19 @@ pub struct Rewrite {
 }
 
 /// The [`Relationship`] type a given [`RelationshipStore`] stores.
-pub type StoredRelationship<S> =
-    Relationship<<S as RelationshipStore>::Subject, <S as RelationshipStore>::Object>;
+pub type StoredRelationship<S> = Relationship<
+    <S as RelationshipStore>::Subject,
+    <S as RelationshipStore>::Relation,
+    <S as RelationshipStore>::Object,
+>;
 
 /// Storage for relationships.
 pub trait RelationshipStore: Send + Sync {
     /// Subject custom type.
     type Subject;
+
+    /// Relation custom type.
+    type Relation;
 
     /// Object custom type.
     type Object;
@@ -62,23 +65,23 @@ pub trait RelationshipStore: Send + Sync {
     /// All relationships linking `subject` to `object`, whatever the relation.
     fn relationships_for_subject_object(
         &self,
-        subject: &str,
-        object: &str,
+        subject: &Self::Subject,
+        object: &Self::Object,
     ) -> Result<Vec<StoredRelationship<Self>>, PipError>;
 
     /// Objects on which `subject` holds `relation`.
     fn objects_for_subject_relation(
         &self,
-        subject: &str,
-        relation: &Relation,
-    ) -> Result<Vec<String>, PipError>;
+        subject: &Self::Subject,
+        relation: &Self::Relation,
+    ) -> Result<Vec<Self::Object>, PipError>;
 
     /// Subjects holding `relation` on `object`.
     fn subjects_for_object_relation(
         &self,
-        object: &str,
-        relation: &Relation,
-    ) -> Result<Vec<String>, PipError>;
+        object: &Self::Object,
+        relation: &Self::Relation,
+    ) -> Result<Vec<Self::Subject>, PipError>;
 
     /// Store `relationship` (idempotent).
     fn write(&self, relationship: StoredRelationship<Self>) -> Result<(), PipError>;

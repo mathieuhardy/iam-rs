@@ -7,19 +7,19 @@ use super::{AccessRequest, Decision};
 use crate::error::IamError;
 use crate::identity::{PrincipalId, ResourceId};
 
-pub use iam_pip::rebac::{Relation, Relationship, RelationshipStore, Rewrite};
+pub use iam_pip::rebac::{Relationship, RelationshipStore, Rewrite};
 
 /// A ReBAC authorization engine backed by a [`RelationshipStore`].
 pub struct RebacEngine<S: RelationshipStore> {
     /// The relationship store.
     pub store: S,
     /// Rewrite rules that expand computed relations.
-    pub rewrites: Vec<Rewrite>,
+    pub rewrites: Vec<Rewrite<S::Relation>>,
 }
 
 impl<S: RelationshipStore> RebacEngine<S> {
     /// Create a new engine.
-    pub fn new(store: S, rewrites: Vec<Rewrite>) -> Self {
+    pub fn new(store: S, rewrites: Vec<Rewrite<S::Relation>>) -> Self {
         Self { store, rewrites }
     }
 
@@ -27,11 +27,12 @@ impl<S: RelationshipStore> RebacEngine<S> {
     pub fn check(
         &self,
         subject: &S::Subject,
-        relation: &Relation,
+        relation: &S::Relation,
         object: &S::Object,
     ) -> Result<bool, IamError>
     where
         S::Subject: Clone,
+        S::Relation: Clone + PartialEq,
         S::Object: Clone,
     {
         let direct = Relationship::new(subject.clone(), relation.clone(), object.clone());
@@ -54,8 +55,9 @@ impl<S: RelationshipStore> RebacEngine<S> {
     }
 }
 
-impl<S: RelationshipStore<Subject = PrincipalId, Object = ResourceId> + Send + Sync>
-    super::Authorizer for RebacEngine<S>
+impl<
+    S: RelationshipStore<Subject = PrincipalId, Relation = String, Object = ResourceId> + Send + Sync,
+> super::Authorizer for RebacEngine<S>
 {
     fn authorize(&self, request: &AccessRequest) -> Decision {
         match self.check(&request.subject.id, &request.action, &request.resource) {

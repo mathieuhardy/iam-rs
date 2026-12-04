@@ -142,8 +142,8 @@ sources were lost; the crate is rebuilt from how `iam-pdp` uses it.
 
 **Version:** `iam-pip` v0.1.0
 
-**Status:** 🚧 in progress — T0–T4 and T9 delivered, T10 half delivered. Every decision is settled
-except P1-D6, which is deferred.
+**Status:** 🚧 in progress — T0–T3 and T9 delivered, T4 and T10 half delivered. Every decision is
+settled.
 
 **Objective:** Freeze the traits the D2 engines consume. After v0.1.0, any breaking change requires
 a minor bump (pre-1.0 semver).
@@ -164,7 +164,7 @@ documented and the README example runs as a doctest; `cargo clippy --workspace -
 | [P1-D3](#p1-d3--backenderror-and-the-error-chain) | `BackendError` and the error chain | ✅ |
 | [P1-D4](#p1-d4--attributevalue-and-attributes) | `AttributeValue` and `Attributes` | ✅ |
 | [P1-D5](#p1-d5--id-types) | ID types (`RoleId`, `Permission`, `Relation`) | ✅ |
-| [P1-D6](#p1-d6--trait-conventions) | Trait conventions | ⬜ deferred |
+| [P1-D6](#p1-d6--trait-conventions) | Trait conventions | ✅ |
 | [P1-D7](#p1-d7--rbac-role-hierarchy) | RBAC role hierarchy | ✅ |
 | [P1-D8](#p1-d8--abac-entity-id-space) | ABAC entity ID space | ✅ |
 | [P1-D9](#p1-d9--rebac-write-methods) | ReBAC write methods | ✅ |
@@ -182,7 +182,7 @@ documented and the README example runs as a doctest; `cargo clippy --workspace -
 | [T1](#t1--msrv-and-edition) | MSRV and edition | ✅ |
 | [T2](#t2--piperror-and-entitykind) | `PipError` and `EntityKind` | ✅ |
 | [T3](#t3--attributevalue-and-attributes) | `AttributeValue` and `Attributes` | ✅ |
-| [T4](#t4--associated-id-types) | Associated ID types | ✅ |
+| [T4](#t4--associated-id-types) | Associated ID types | 🚧 |
 | [T5](#t5--rbac-drop-rolehierarchy) | RBAC: drop `RoleHierarchy` | ⬜ |
 | [T6](#t6--abac-entity-kinded-lookups) | ABAC: entity-kinded lookups | ⬜ |
 | [T7](#t7--rebac-read-only-store) | ReBAC: read-only store, move `Rewrite` | ⬜ |
@@ -276,7 +276,7 @@ The **trait decides** the type, because a given store has exactly one id type:
 
 ```rust
 pub trait PolicyStore: Send + Sync {
-    type RoleId: Clone + Eq + Hash + Display;
+    type RoleId;
 }
 ```
 
@@ -289,14 +289,16 @@ The **struct carries** it, since a struct cannot hold an associated type at all:
 pub struct Role<RoleId> { /* … */ }
 ```
 
-- Bounds live on the trait's associated type and on the impls, never on the struct declaration —
-  otherwise they propagate to every mention of `Role<R>` and can never be removed.
-- Applies to `RoleId`, `Permission` and `Relation`. `Policy` is untouched: its `id`, `resource`
-  and `action` stay plain `String`.
+- No bounds, neither on the associated types nor on the struct declarations — otherwise they
+  propagate to every mention of `Role<R>` and can never be removed. Each consumer bounds what it
+  uses: `RebacEngine` asks for `S::Relation: Clone + PartialEq`, not every store.
+- Applies to every identifier: `PrincipalId`, `RoleId`, `Permission` (`PolicyStore`), `EntityId`
+  (`AttributeProvider`), `Subject`, `Relation`, `Object` (`RelationshipStore`), `PolicyId`,
+  `Resource`, `Action` (`PolicyRepository`). The structs follow: `Role<RoleId>`,
+  `Relationship<Subject, Relation, Object>`, `Rewrite<Relation>`,
+  `Policy<PolicyId, Resource, Action>`.
 - `iam-pdp` engines stay `<S: PolicyStore>` and refer to `S::RoleId`. `dyn` still works, by
   spelling the associated types out.
-- Cost to the integrator: a `Uuid` id must implement `Display` and `Hash`, even though nothing in
-  the workspace uses either yet.
 
 **Blocks:** T4.
 
@@ -304,13 +306,23 @@ pub struct Role<RoleId> { /* … */ }
 
 **Question.** Four conventions to settle at once:
 
-- IDs as `&str` everywhere — some methods take `&String` today.
+- IDs as `&str` everywhere — some methods took `&String`.
 - Return `Vec`.
 - All traits dyn-compatible.
 - Blanket impls for `&T`, `Box<T>` and `Arc<T>`.
 
-**Open — deferred.** Revisit once P1-D5's associated types are in place, since they decide what
-dyn-compatibility actually costs.
+**Decided.**
+
+- **IDs** — the `&str` sweep is moot since [P1-D5](#p1-d5--id-types): an identifier is an
+  associated type, taken as `&Self::X` and returned as `Self::X`. No trait signature names a
+  concrete id type (`&str`, `&String`, `String`).
+- **Return `Vec`** — kept. An iterator would need `Box<dyn Iterator>` to stay dyn-compatible, for
+  no gain while the traits are synchronous.
+- **Dyn-compatible** — yes. No method is generic, so the only cost is spelling the associated types
+  out: `dyn PolicyStore<PrincipalId = Uuid, RoleId = Uuid, Permission = String>`. Pinned by a
+  compile-time test per trait.
+- **Blanket impls** — yes, for `&T`, `Box<T>` and `Arc<T>`, so one store can be shared between
+  several `IamEngine` instances without a wrapper.
 
 **Blocks:** T4.
 
@@ -491,17 +503,18 @@ need extra fields?
 
 ##### T4 — Associated ID types
 
-✅ Done. Applies [P1-D5](#p1-d5--id-types).
+🚧 In progress. Applies [P1-D5](#p1-d5--id-types) and [P1-D6](#p1-d6--trait-conventions).
 
-- Associated ID types on the traits, bound by `Clone + Eq + Hash + Display`.
-- `Role<R>` and `Relationship<Rel>` become generic, with no bounds on the struct declarations.
-- `RebacEngine`'s `Authorizer` impl is bounded to `S: RelationshipStore<Relation = Action>`, since
-  `AccessRequest::action` is a `String` and nothing can turn it into an arbitrary `S::Relation`. A
-  store with another relation type keeps `check()` but gets no `Authorizer`, so it cannot go into a
-  `CompositePdp`.
-- `RoleHierarchy` is made generic here and removed in [T5](#t5--rbac-drop-rolehierarchy).
-- [P1-D6](#p1-d6--trait-conventions) is deferred, so the `&str` sweep and the blanket impls are not
-  part of this task.
+- ✅ Associated ID types on the traits, unbounded.
+- ✅ `Role`, `Relationship`, `Rewrite` and `Policy` become generic, with no bounds on the struct
+  declarations.
+- ✅ `RebacEngine`'s `Authorizer` impl is bounded to
+  `S: RelationshipStore<Subject = PrincipalId, Relation = String, Object = ResourceId>`, since
+  `AccessRequest` carries `String`s and nothing can turn them into arbitrary store types. A store
+  with other types keeps `check()` but gets no `Authorizer`, so it cannot go into a `CompositePdp`.
+- ✅ `RoleHierarchy` is made generic here and removed in [T5](#t5--rbac-drop-rolehierarchy).
+- ⬜ Blanket impls of every trait for `&T`, `Box<T>` and `Arc<T>`.
+- ⬜ Compile-time test pinning each trait as `dyn Trait` with its associated types spelled out.
 
 **Done when:** `iam-pip` and `iam-pdp` compile, and a compile-time test pins each trait as
 `dyn Trait` with its associated types spelled out.
@@ -583,6 +596,9 @@ Done:
 - One suite per contract, each driven by a harness the backend implements, so every backend is held
   to the same promises.
 - Replayed against `iam-pip-memory` in `crates/iam-pip-conformance/tests/memory.rs`.
+- Harnesses generic over the store's id types: no `= String` constraint; each harness returns the
+  fixture's identifiers in its own types (`alice()`, `reader()`, `doc_42()`, …), so a backend keyed
+  by `Uuid` replays the same suites ([P1-D5](#p1-d5--id-types)).
 
 Still open:
 

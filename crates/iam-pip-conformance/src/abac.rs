@@ -3,6 +3,10 @@
 use iam_pip::abac::AttributeProvider;
 use iam_pip::{AttributeValue, PipError};
 
+/// The entity id type of a harness's provider.
+pub type HarnessEntityId<H> =
+    <<H as AttributeProviderHarness>::Provider as AttributeProvider>::EntityId;
+
 /// Fixture data the suite seeds and asserts against.
 ///
 /// Import these constants in your harness to stay in sync with the suite.
@@ -25,15 +29,24 @@ pub mod fixture {
 ///
 /// | Entity | Attributes |
 /// |--------|------------|
-/// | `alice` | `department = "finance"`, `clearance = 3` |
-/// | `ghost` | declared, but no attribute |
-/// | `nobody` | not declared at all |
+/// | [`Self::alice`] | `department = "finance"`, `clearance = 3` |
+/// | [`Self::ghost`] | declared, but no attribute |
+/// | [`Self::nobody`] | not declared at all |
 pub trait AttributeProviderHarness {
     /// The provider under test.
-    type Provider: AttributeProvider<EntityId = String>;
+    type Provider: AttributeProvider;
 
     /// A provider filled with the fixture above.
     fn provider() -> Self::Provider;
+
+    /// The fixture's `alice` entity, in the provider's own id type.
+    fn alice() -> HarnessEntityId<Self>;
+
+    /// The fixture's `ghost` entity, in the provider's own id type.
+    fn ghost() -> HarnessEntityId<Self>;
+
+    /// An entity absent from the fixture, in the provider's own id type.
+    fn nobody() -> HarnessEntityId<Self>;
 }
 
 /// Run the suite against `H`'s provider.
@@ -45,7 +58,7 @@ pub fn run<H: AttributeProviderHarness>() {
     let provider = H::provider();
 
     let attrs = provider
-        .get_attributes(&fixture::ALICE.to_string())
+        .get_attributes(&H::alice())
         .expect("get_attributes on a known entity must succeed");
 
     // Check attributes
@@ -71,12 +84,12 @@ pub fn run<H: AttributeProviderHarness>() {
 
     // Check entity without any attribute
     let bare = provider
-        .get_attributes(&fixture::GHOST.to_string())
+        .get_attributes(&H::ghost())
         .expect("a declared entity with no attribute is not an error");
     assert!(bare.is_empty(), "a bare entity yields an empty map");
 
     // Check missing entity
-    match provider.get_attributes(&fixture::NOBODY.to_string()) {
+    match provider.get_attributes(&H::nobody()) {
         Err(PipError::NotFound { .. }) => {}
         Err(other) => panic!("an unknown entity must yield NotFound, got {other}"),
         Ok(_) => panic!(

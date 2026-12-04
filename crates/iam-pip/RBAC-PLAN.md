@@ -150,7 +150,6 @@ Add a module-level doc comment to `iam-pip/src/rbac.rs` with:
 - the mapping table from NIST names to Rust types (reproduced from the
   "current coverage" table above),
 - the ≥ notation and the paragraph explaining why senior inherits from junior,
-- why `junior_roles` is not a typo.
 
 ---
 

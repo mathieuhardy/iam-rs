@@ -68,7 +68,7 @@
 //! })?;
 //!
 //! let ctx = engine.authenticate(&token.raw)?;
-//! let allowed = engine.check(&ctx, "documents:read");
+//! let allowed = engine.authorize(&ctx, "documents", "read").is_allowed();
 //! # Ok(())
 //! # }
 //! ```

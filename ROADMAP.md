@@ -142,7 +142,7 @@ sources were lost; the crate is rebuilt from how `iam-pdp` uses it.
 
 **Version:** `iam-pip` v0.1.0
 
-**Status:** 🚧 in progress — T0–T3 and T9 delivered, T4, T5 and T10 half delivered. Every decision
+**Status:** 🚧 in progress — T0–T3, T5 and T9 delivered, T4 and T10 half delivered. Every decision
 settled.
 
 **Objective:** Freeze the traits the D2 engines consume. After v0.1.0, any breaking change requires
@@ -183,7 +183,7 @@ documented and the README example runs as a doctest; `cargo clippy --workspace -
 | [T2](#t2--piperror-and-entitykind) | `PipError` and `EntityKind` | ✅ |
 | [T3](#t3--attributevalue-and-attributes) | `AttributeValue` and `Attributes` | ✅ |
 | [T4](#t4--associated-id-types) | Associated ID types | 🚧 |
-| [T5](#t5--rbac-drop-rolehierarchy) | RBAC: drop `RoleHierarchy` | 🚧 |
+| [T5](#t5--rbac-drop-rolehierarchy) | RBAC: drop `RoleHierarchy` | ✅ |
 | [T6](#t6--abac-entity-kinded-lookups) | ABAC: entity-kinded lookups | ⬜ |
 | [T7](#t7--rebac-read-only-store) | ReBAC: read-only store, move `Rewrite` | ⬜ |
 | [T8](#t8--pbac-superset-and-ordering) | PBAC: superset and ordering | ⬜ |
@@ -541,20 +541,26 @@ Blanket impls for `&T`, `Box<T>` and `Arc<T>` were part of this task and moved t
 
 ##### T5 — RBAC: drop `RoleHierarchy`
 
-🚧 In progress. Applies [P1-D7](#p1-d7--rbac-role-hierarchy).
+✅ Done. Applies [P1-D7](#p1-d7--rbac-role-hierarchy).
 
 - ✅ Remove the `RoleHierarchy` trait, along with its mentions in the `iam-pip` crate docs and
   README, `docs/architecture.md` and `docs/authz/rbac.md`.
 - ✅ Document that `get_permissions_for` returns direct permissions only.
-- ⬜ Drop the `resource:action` convention: P1-D5 makes `Permission` the integrator's type, which
+- ✅ Drop the `resource:action` convention: P1-D5 makes `Permission` the integrator's type, which
   cannot carry a string convention.
 
-The only place where the library itself relies on that convention is `IamEngine::check` in
-`crates/iam-pdp/src/engine/mod.rs`, which does `permission.split_once(':')`. Every other
-`"documents:read"` in the workspace is fixture or example data, which stays legitimate under
-`Permission = String`. Removing the split leaves `check` with no way to derive `(resource, action)`
-from a `&str`, so it has to be dropped or re-signed; since `IamEngine` belongs to
-[D5](#d5--iamengine), this item may move there instead. Open.
+`IamEngine::check` was the one place where the library itself decoded the convention: it did
+`permission.split_once(':')` and, when the string held no colon, fell back to the resource `"*"` —
+a second and silent presupposition. It had no caller outside its own doc example, and without the
+convention it reduced to `authorize(…).is_allowed()`, so it was removed rather than re-signed. The
+matching deliverable is dropped from [D5](#d5--iamengine).
+
+`MemoryRbacEngine::authorize` still joins `format!("{resource}:{action}")` and probes the wildcards
+`*:action`, `resource:*` and `*:*`. That stays: spelling a permission is a backend's own business,
+which is exactly what P1-D5 enables. Only the docs presenting it as a rule of `iam-pdp` were
+reworded — including a claim in `memory/authz.rs` that role inheritance used a `parent:` prefix,
+which no code ever implemented. [D2](#d2--authorization-engines) replaces this engine with
+`memory::RbacAuthorizer` in any case.
 
 **Also surfaced here.** [P1-D7](#p1-d7--rbac-role-hierarchy) states that the PDP does traversal and
 cycle detection. `RbacEngine::has_permission` walks a single level of `parent_roles` with no cycle
@@ -898,7 +904,6 @@ using the `memory` feature: `crates/iam-pdp/examples/basic-web-middleware.rs`.
 - **`IamEngine::login`** *(method)* — `(credential) -> Result<IssuedToken, IamError>`.
 - **`IamEngine::authenticate`** *(method)* — `(token: &str) -> Result<AuthContext, IamError>`.
 - **`IamEngine::authorize`** *(method)* — `(&ctx, resource, action) -> Decision`.
-- **`IamEngine::check`** *(method)* — `(&ctx, permission: &str) -> bool`, a convenience wrapper.
 - **Assurance enforcement** *(logic)* — rejects an `AuthContext` below `min_assurance` before
   authorization runs.
 - **Audit integration** *(logic)* — emits an `AuditEvent` to the registered `AuditSink` on every

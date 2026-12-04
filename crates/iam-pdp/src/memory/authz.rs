@@ -12,12 +12,18 @@ use crate::error::IamError;
 
 /// In-memory RBAC engine.
 ///
-/// Maintains two maps:
+/// Maintains three maps:
 /// - `user_roles`: principal id → set of role ids
-/// - `role_permissions`: role id → set of permissions (e.g. `"documents:read"`)
+/// - `role_permissions`: role id → set of permissions
+/// - `role_parents`: role id → set of parent role ids
 ///
-/// Role inheritance: if a role string contains a `parent:` prefix, the engine
-/// checks the parent role's permissions too (single-level only).
+/// This engine spells a permission `"resource:action"` and recognises the
+/// wildcards `"*:action"`, `"resource:*"` and `"*:*"`. That is this backend's
+/// own convention, not a rule of `iam-pdp`: `iam_pip::rbac::PolicyStore` leaves
+/// `Permission` to the integrator.
+///
+/// Role inheritance: parents are declared with [`MemoryRbacEngine::set_parent`]
+/// and resolved one level deep.
 #[derive(Debug, Default)]
 pub struct MemoryRbacEngine {
     /// principal id → roles

@@ -126,4 +126,19 @@ where
         vec![H::write_permission()],
         "`editor` grants exactly its direct permission"
     );
+
+    let role = store
+        .get_role(&H::editor())
+        .expect("get_role returns the editor role");
+    assert!(role.is_some(), "`editor` has junior roles");
+    assert_eq!(
+        role.unwrap().junior_roles,
+        vec![H::reader()],
+        "`editor` has reader junior role"
+    );
+
+    let role = store
+        .get_role(&H::reader())
+        .expect("get_role returns the reader role");
+    assert!(role.is_none(), "`reader` has no junior roles");
 }

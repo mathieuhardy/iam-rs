@@ -27,12 +27,13 @@ HTTP Request
 │                                 │
 │  ② Call IamEngine               │  ──────────►  iam_pdp::IamEngine
 │     .authenticate()             │                     (PDP)
-│     .authorize()                │  ◄──────────  Decision::Allow/Deny
+│     .authorize()                │  ◄──────────  Effect::Allow/Deny
 │                                 │
 │  ③ Apply the decision           │
 │    Allow  → next handler        │
 │    Deny   → 401/403             │
-│    StepUp → 401 + challenge     │
+│    Insufficient assurance       │
+│           → 401 + challenge     │
 └─────────────────────────────────┘
 ```
 
@@ -51,10 +52,9 @@ use iam_pdp::IamEngine;
 // At application startup
 let engine = Arc::new(
     IamEngine::builder()
-        .with_user_store(Arc::new(pg_user_store))
-        .with_policy_store(Arc::new(pg_policy_store))
-        .with_token_issuer(Arc::new(jwt_issuer))
-        .build()?
+        .token_validator(jwt_validator)   // your TokenValidator
+        .authorizer(rbac_authorizer)      // your Authorizer, backed by iam-pip stores
+        .build()
 );
 // engine is cloneable at zero cost (Arc::clone just increments the counter)
 ```
@@ -79,7 +79,7 @@ use axum::{
     http::{request::Parts, StatusCode},
     response::{IntoResponse, Response},
 };
-use iam_pdp::{IamEngine, AuthContext, Credential, IamError};
+use iam_pdp::prelude::*;
 use std::sync::Arc;
 
 // Extension injected into the Router
@@ -100,31 +100,28 @@ impl FromRequestParts<IamState> for Authenticated {
         state: &IamState,
     ) -> Result<Self, Self::Rejection> {
         // Extract the Bearer token from the Authorization header
-        let credential = extract_credential(parts)?;
+        let token = extract_bearer_token(parts)?;
 
         // Delegate to iam-pdp
         let ctx = state.engine
-            .authenticate(credential)
-            .await
-            .map_err(AuthError::from)?;
+            .authenticate(token)
+            .map_err(AuthError)?;
 
         Ok(Authenticated(ctx))
     }
 }
 
-fn extract_credential(parts: &Parts) -> Result<Credential, AuthError> {
-    let header = parts
+fn extract_bearer_token(parts: &Parts) -> Result<&str, AuthError> {
+    let invalid = |msg: &str| AuthError(IamError::InvalidCredential(msg.into()));
+
+    parts
         .headers
         .get("Authorization")
-        .ok_or(AuthError::MissingCredential)?
+        .ok_or_else(|| invalid("missing Authorization header"))?
         .to_str()
-        .map_err(|_| AuthError::InvalidCredential)?;
-
-    if let Some(token) = header.strip_prefix("Bearer ") {
-        Ok(Credential::BearerToken(token.to_string()))
-    } else {
-        Err(AuthError::InvalidCredential)
-    }
+        .map_err(|_| invalid("malformed Authorization header"))?
+        .strip_prefix("Bearer ")
+        .ok_or_else(|| invalid("expected a Bearer token"))
 }
 ```
 
@@ -132,24 +129,26 @@ fn extract_credential(parts: &Parts) -> Result<Credential, AuthError> {
 
 ```rust
 use axum::{Router, routing::get, Extension};
-use iam_pdp::authz::{Action, Resource};
+use iam_pdp::authz::Effect;
 
 async fn get_document(
     Authenticated(ctx): Authenticated,          // automatic authentication
     Extension(engine): Extension<Arc<IamEngine>>,
     Path(doc_id): Path<String>,
 ) -> Result<Json<Document>, AuthError> {
-    let resource = Resource::document(&doc_id);
-    let action = Action::READ;
+    let resource = format!("documents/{doc_id}");
+    let action = "read";
 
     // Authorization
-    match engine.authorize(&ctx, &action, &resource).await? {
-        Decision::Allow { .. } => {
+    match engine.authorize(&ctx, &resource, action).effect {
+        Effect::Allow => {
             let doc = fetch_document(&doc_id).await?;
             Ok(Json(doc))
         }
-        Decision::Deny { reason } => Err(AuthError::Forbidden(reason)),
-        Decision::StepUp { required_aal } => Err(AuthError::StepUpRequired(required_aal)),
+        Effect::Deny => Err(AuthError(IamError::Unauthorized {
+            resource,
+            action: action.into(),
+        })),
     }
 }
 
@@ -171,7 +170,7 @@ use actix_web::{
     web::Data,
     HttpMessage, Error, HttpResponse,
 };
-use iam_pdp::{IamEngine, Credential};
+use iam_pdp::IamEngine;
 use std::sync::Arc;
 
 // Actix middleware
@@ -209,13 +208,13 @@ where
             .expect("IamEngine not configured")
             .clone();
 
-        let credential = extract_credential_actix(&req);
+        let token = extract_bearer_token_actix(&req);
         let fut = self.service.call(req);
 
         Box::pin(async move {
-            match credential {
-                Ok(cred) => {
-                    let ctx = engine.authenticate(cred).await
+            match token {
+                Ok(token) => {
+                    let ctx = engine.authenticate(&token)
                         .map_err(|e| actix_web::error::ErrorUnauthorized(e.to_string()))?;
                     // Inject the context into the request extensions
                     req.extensions_mut().insert(ctx);
@@ -258,21 +257,21 @@ pub struct AuthError(IamError);
 impl IntoResponse for AuthError {
     fn into_response(self) -> Response {
         let (status, message) = match self.0 {
-            // Missing or malformed credential
-            IamError::MissingCredential => (StatusCode::UNAUTHORIZED, "Authentication required"),
-            IamError::InvalidCredential => (StatusCode::UNAUTHORIZED, "Invalid credentials"),
+            // Missing, malformed or rejected credential
+            IamError::InvalidCredential(_) | IamError::AuthenticationFailed(_) => {
+                (StatusCode::UNAUTHORIZED, "Invalid credentials")
+            }
 
             // Expired token: the client must refresh
             IamError::TokenExpired => (StatusCode::UNAUTHORIZED, "Token expired"),
 
             // Authenticated but not authorized
-            IamError::Forbidden(_) => (StatusCode::FORBIDDEN, "Access denied"),
+            IamError::Unauthorized { .. } => (StatusCode::FORBIDDEN, "Access denied"),
 
             // Step-up required: the user must re-authenticate with stronger authentication
-            IamError::StepUpRequired(_) => (StatusCode::UNAUTHORIZED, "Step-up authentication required"),
-
-            // Rate limiting
-            IamError::RateLimited => (StatusCode::TOO_MANY_REQUESTS, "Rate limit exceeded"),
+            IamError::InsufficientAssurance { .. } | IamError::MfaRequired => {
+                (StatusCode::UNAUTHORIZED, "Step-up authentication required")
+            }
 
             // Internal errors: do not expose details
             IamError::Internal(_) => (StatusCode::INTERNAL_SERVER_ERROR, "Internal error"),
@@ -302,22 +301,25 @@ reason for the refusal.
 ## In iam-pdp
 
 ```rust
-use iam_pdp::{IamEngine, Credential, AuthContext, Decision};
-use iam_pdp::error::IamError;
+use iam_pdp::prelude::*;
 
-// Credential: enum covering all authentication types
-let cred = Credential::BearerToken("eyJhbGc...".to_string());
+// Credential: enum covering the credentials accepted by login()
+let cred = Credential::Password { username: "alice".into(), password: "hunter2".into() };
+let cred = Credential::Otp { username: "alice".into(), code: "123456".into() };
 let cred = Credential::ApiKey("ak_live_xxxxxxxxxxx".to_string());
-let cred = Credential::ClientCertificate(der_bytes);
-let cred = Credential::SessionCookie("sess_xxxxxxxx".to_string());
+let cred = Credential::Certificate(der_bytes);
+let cred = Credential::BearerToken("eyJhbGc...".to_string());
 
-// AuthContext: result of authentication, passed to authorize()
-let ctx: AuthContext = engine.authenticate(cred).await?;
-println!("Subject: {}", ctx.subject());
-println!("AAL: {:?}", ctx.assurance_level());
+// IssuedToken: result of login()
+let token: IssuedToken = engine.login(cred)?;
+
+// AuthContext: result of authenticate(), passed to authorize()
+let ctx: AuthContext = engine.authenticate(&token.raw)?;
+println!("Subject: {}", ctx.principal.id);
+println!("AAL: {:?}", ctx.assurance.as_ref().map(|level| level.aal));
 
 // Decision: result of authorization
-let decision = engine.authorize(&ctx, &action, &resource).await?;
+let decision: Decision = engine.authorize(&ctx, "documents/report.pdf", "read");
 ```
 
 ## References

@@ -71,19 +71,28 @@ trait implementations and enforces assurance-level requirements. It never perfor
 
 ## Feature Flags
 
-| Feature       | Default | Description                                                       |
-|---------------|---------|-------------------------------------------------------------------|
-| `std`         | yes     | Standard library support. Disable for `no_std` environments.     |
-| `memory`      | no      | In-memory implementations of all traits. Intended for tests and  |
-|               |         | examples only. Never use in production.                           |
-| `sso`         | no      | Trait definitions for OAuth2, OIDC, and SAML 2.0 flows.          |
-| `pki`         | no      | Traits for SPIFFE/SPIRE, mTLS policy, ACME, CMP, EST, SCEP.      |
-| `network-auth`| no      | Traits for 802.1X/EAP, RADIUS, and Kerberos.                     |
-| `crypto`      | no      | Traits for symmetric/asymmetric crypto, KDFs, and post-quantum.  |
-| `async`       | no      | Async variants of all boundary traits (requires `tokio` or       |
-|               |         | `async-std` in the user's crate).                                 |
-| `web`         | no      | Helper types for HTTP middleware integration (extractor traits,   |
-|               |         | request context plumbing).                                        |
+No feature is enabled by default. Each concern sits behind its own flag; the complete list is in
+`Cargo.toml` and the crate-level documentation.
+
+| Group          | Features                                                                          |
+|----------------|-----------------------------------------------------------------------------------|
+| Authentication | `auth-webauthn`, `auth-otp`, `auth-certificate`, `auth-risk`                      |
+| Authorization  | `authz-rbac`, `authz-abac`, `authz-rebac`, `authz-pbac`                           |
+| Tokens         | `token-jwt`, `token-session`, `token-apikey`, `token-paseto`, `token-cwt`,        |
+|                | `token-macaroon`                                                                  |
+| SSO            | `sso-oauth2`, `sso-oidc`, `sso-saml`, `sso-authzen`, `sso-gnap`                   |
+| Workload       | `workload-spiffe`, `workload-mtls`                                                |
+| PKI            | `pki`, `pki-acme`, `pki-cmp`, `pki-est`, `pki-scep`                               |
+| Network        | `network-dot1x`, `network-radius`, `network-kerberos`                             |
+| Crypto         | `crypto`, `crypto-postquantum`                                                    |
+| Cross-cutting  | `assurance`, `lifecycle`, `lifecycle-scim`, `audit`, `risk`                       |
+| Runtime        | `async` — async variants of the boundary traits                                   |
+| Testing        | `memory` — in-memory implementations. Tests and examples only, never production. |
+| Bundles        | `web`, `enterprise`, `full`                                                       |
+
+`web` enables the usual set for a web application: `auth-webauthn`, `auth-otp`, `authz-rbac`,
+`authz-abac`, `token-jwt`, `token-session`, `token-apikey`, `sso-oidc`, `assurance` and `audit`.
+`enterprise` adds SAML, SPIFFE, mTLS, SCIM and Kerberos; `full` enables everything.
 
 ## Quick Start
 
@@ -91,35 +100,36 @@ Add to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-iam-pdp = { version = "0.4", features = ["memory", "web"] }
+iam-pdp = { version = "0.0.1", features = ["web", "memory"] }
 ```
 
 The `memory` feature provides ready-made in-memory implementations so you can get running
 immediately. Replace them with your real implementations before going to production.
 
 ```rust
-use iam_pdp::{IamEngine, Credential, AuthContext};
-use iam_pdp::memory::{
-    MemoryAuthenticator, MemoryAuthorizer, MemoryTokenIssuer, MemoryTokenValidator,
-};
+use iam_pdp::memory::{MemoryAuthenticator, MemoryJwtIssuer, MemoryRbacEngine};
+use iam_pdp::prelude::*;
 
-fn main() -> Result<(), iam_pdp::IamError> {
+fn main() -> Result<(), IamError> {
     // ── Build the login engine ────────────────────────────────────────────────
     // This engine accepts credentials and issues tokens.
+    let authenticator = MemoryAuthenticator::new();
+    authenticator.add_user("alice", "hunter2")?;
+
     let login_engine = IamEngine::builder()
-        .authenticator(MemoryAuthenticator::with_users(vec![
-            ("alice", "hunter2"),
-        ]))
-        .token_issuer(MemoryTokenIssuer::new())
+        .authenticator(authenticator)
+        .token_issuer(MemoryJwtIssuer::new("demo-secret", 900))
         .build();
 
     // ── Build the data engine ─────────────────────────────────────────────────
     // This engine validates tokens and enforces RBAC on data resources.
+    let rbac = MemoryRbacEngine::new();
+    rbac.assign_role("alice", "reader")?;
+    rbac.add_permission("reader", "documents/report.pdf:read")?;
+
     let data_engine = IamEngine::builder()
-        .token_validator(MemoryTokenValidator::new())
-        .authorizer(MemoryAuthorizer::with_roles(vec![
-            ("alice", "reader"),
-        ]))
+        .token_validator(MemoryJwtIssuer::new("demo-secret", 900))
+        .authorizer(rbac)
         .build();
 
     // ── Login ─────────────────────────────────────────────────────────────────
@@ -144,42 +154,54 @@ fn main() -> Result<(), iam_pdp::IamError> {
 }
 ```
 
+A complete version, with three engines and audit logging, is in
+[`examples/basic-web-middleware.rs`](examples/basic-web-middleware.rs).
+
 ## Multi-Engine Pattern
 
 Different parts of your application carry different security requirements. Model this explicitly by
 running multiple `IamEngine` instances side by side.
 
 ```rust
-use iam_pdp::{IamEngine, AssuranceLevel};
-use iam_pdp::memory::*;
+use iam_pdp::assurance::{Aal, AssuranceRequirement, Ial};
+use iam_pdp::memory::{MemoryAbacEngine, MemoryAuthenticator, MemoryJwtIssuer, MemoryRbacEngine};
+use iam_pdp::prelude::*;
+
+// AAL1: any authenticated session.
+let aal1 = AssuranceRequirement { min_ial: Ial::Ial1, min_aal: Aal::Aal1, min_fal: None };
+// AAL2: requires MFA.
+let aal2 = AssuranceRequirement { min_ial: Ial::Ial1, min_aal: Aal::Aal2, min_fal: None };
 
 // ── Login engine ──────────────────────────────────────────────────────────────
-// AAL1: single-factor password. Issues short-lived session tokens.
+// Accepts single-factor passwords. Issues short-lived session tokens.
 let login_engine = IamEngine::builder()
-    .authenticator(MemoryAuthenticator::default())
-    .token_issuer(MemoryTokenIssuer::new())
-    .min_assurance(AssuranceLevel::Aal1)
+    .authenticator(MemoryAuthenticator::new())
+    .token_issuer(MemoryJwtIssuer::new("demo-secret", 900))
     .build();
 
 // ── Data engine ───────────────────────────────────────────────────────────────
-// AAL1 is sufficient. Enforces RBAC on tenant data resources.
+// Enforces RBAC on tenant data resources.
 let data_engine = IamEngine::builder()
-    .token_validator(MemoryTokenValidator::new())
-    .authorizer(MemoryAuthorizer::default())
-    .min_assurance(AssuranceLevel::Aal1)
+    .token_validator(MemoryJwtIssuer::new("demo-secret", 900))
+    .authorizer(MemoryRbacEngine::new())
+    .require_assurance(aal1)
     .build();
 
 // ── Admin engine ──────────────────────────────────────────────────────────────
-// AAL2: requires MFA. Enforces ABAC on administrative resources.
+// Enforces ABAC on administrative resources.
 // Requests authenticated below AAL2 are rejected before reaching the authorizer.
 let admin_engine = IamEngine::builder()
-    .token_validator(MemoryTokenValidator::new())
-    .authorizer(MemoryAbacAuthorizer::default())
-    .min_assurance(AssuranceLevel::Aal2)
+    .token_validator(MemoryJwtIssuer::new("demo-secret", 900))
+    .authorizer(MemoryAbacEngine)
+    .require_assurance(aal2)
     .build();
 ```
 
-Each engine is an independent value — clone it, store it in `Arc`, pass it to middleware, or mount
+`require_assurance` (feature `assurance`) is checked in `authenticate`, against the
+`AuthContext::assurance` set by your `TokenValidator`. A context without an assurance level is
+rejected. The `memory` validators never set one, so they cannot pass an engine that requires one.
+
+Each engine is an independent value — store it in `Arc`, pass it to middleware, or mount
 it on a specific router scope. There is no global state.
 
 ## Concepts Covered
@@ -206,8 +228,8 @@ it on a specific router scope. There is no global state.
   behind `TokenValidator`.
 - **No LDAP queries.** Implement `Authenticator` and call your LDAP client inside it.
 - **No persistent storage.** Implement the `iam-pip` repository traits and plug in your database.
-- **No HTTP request parsing.** The crate does not depend on any HTTP framework. The `web` feature
-  provides extractor *traits*, not concrete axum/actix extractors.
+- **No HTTP request parsing.** The crate does not depend on any HTTP framework. You extract
+  credentials and tokens from requests yourself and hand them to the engine.
 - **No Policy Enforcement Point.** `IamEngine` coordinates logic but does not intercept HTTP
   connections. You write the middleware; the engine answers your questions.
 - **No key management.** Traits for signing and verification exist; key storage and rotation are

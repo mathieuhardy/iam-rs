@@ -7,8 +7,15 @@ IAM architecture:
 
 **`iam-pip`** (`crates/iam-pip`) — the Policy Information Point. It defines the **data retrieval
 traits** (`PolicyStore`, `RoleHierarchy`, `RelationshipStore`, `AttributeProvider`,
-`PolicyRepository`), the shared value types (`AttributeValue`, `Attributes`) and `PipError`.
-Integrators implement these traits.
+`PolicyRepository`), the shared value types (`AttributeValue`, `Attributes`, `EntityKind`) and
+`PipError`. Integrators implement these traits.
+
+**`iam-pip-memory`** (`crates/iam-pip-memory`) — an in-memory implementation of every `iam-pip`
+trait (`MemoryPolicyStore`, `MemoryAttributeProvider`, `MemoryRelationshipStore`,
+`MemoryPolicyRepository`), for tests and examples.
+
+**`iam-pip-conformance`** (`crates/iam-pip-conformance`) — one test suite per `iam-pip` trait, which
+any backend replays to prove it honours the contract.
 
 **`iam-pdp`** (`crates/iam-pdp`) — the Policy Decision Point. It orchestrates authentication,
 authorization (RBAC/ABAC/ReBAC/PBAC), tokens and audit. It depends on `iam-pip` to get its data,
@@ -24,9 +31,11 @@ iam-rs/
 ├── ROADMAP.md          # delivery plan for every crate
 ├── docs/               # conceptual documentation shared by all crates
 └── crates/
-    ├── iam-pip/        # PIP contracts (no dependency on other workspace crates)
-    │   └── src/{error,types,rbac,abac,rebac,pbac}.rs
-    └── iam-pdp/        # PDP engine (depends on iam-pip)
+    ├── iam-pip/              # PIP contracts (no dependency on other workspace crates)
+    │   └── src/{attributes,entity,error,rbac,abac,rebac,pbac}.rs
+    ├── iam-pip-memory/       # in-memory PIP backend (depends on iam-pip)
+    ├── iam-pip-conformance/  # PIP contract test suites (depends on iam-pip)
+    └── iam-pdp/              # PDP engine (depends on iam-pip)
         ├── src/
         └── examples/
 ```
@@ -94,18 +103,18 @@ enables:
 
 ### The multi-engine pattern
 
-`iam-pdp` exposes several specialized **engines** depending on the authentication domain:
+There is a single engine type, `IamEngine`, and an application builds as many instances as it has
+security postures. Each instance gets its own authenticators, authorizer, token issuer and
+validator, audit logger and assurance requirement:
 
 ```
-IamEngine
-├── LoginEngine      — interactive authentication (password, TOTP, FIDO2)
-├── DataEngine       — machine authentication (API keys, JWT, certificates)
-├── AdminEngine      — administrative operations (SCIM, key rotation)
-└── FederationEngine — inbound SSO (OIDC RP, SAML SP)
+login_engine  — Authenticator + TokenIssuer            (interactive login: password, OTP)
+data_engine   — TokenValidator + RBAC Authorizer       (data API)
+admin_engine  — TokenValidator + ABAC Authorizer       (admin API, can require AAL2)
 ```
 
-Each engine is configured separately and can have its own assurance policies. For example,
-`LoginEngine` can require AAL2 (MFA), while `DataEngine` accepts API keys for internal services.
+For example, `admin_engine` can require AAL2 (MFA) with `require_assurance`, while `data_engine`
+accepts any valid token.
 
 ## Full pipeline: request → Decision → response
 
@@ -119,45 +128,49 @@ HTTP Request
 │  1. Extract the credential from the request         │
 │     (Bearer token, Cookie, API key, mTLS cert)      │
 │                                                     │
-│  2. Call IamEngine::authenticate(credential)        │
+│  2. Call IamEngine::authenticate(raw_token)         │
+│     (or IamEngine::login(credential) on /login)     │
 └──────────────────────┬──────────────────────────────┘
                        │
                        ▼
 ┌─────────────────────────────────────────────────────┐
 │  IamEngine::authenticate()                          │
 │                                                     │
-│  Credential → AuthContext                           │
+│  raw token → TokenValidator → AuthContext           │
 │  ┌─────────────────────────────────────────────┐    │
 │  │ AuthContext {                               │    │
-│  │   subject: SubjectId,                       │    │
-│  │   assurance: AssuranceLevel,                │    │
-│  │   attributes: AttributeSet,                 │    │
-│  │   session: Option<SessionId>,               │    │
-│  │   granted_scopes: ScopeSet,                 │    │
+│  │   principal: Principal,                     │    │
+│  │   claims: ClaimSet,                         │    │
+│  │   authenticated_at: Timestamp,              │    │
+│  │   expires_at: Option<Timestamp>,            │    │
+│  │   session_id: Option<String>,               │    │
+│  │   assurance: Option<AssuranceLevel>,        │    │
 │  │ }                                           │    │
 │  └─────────────────────────────────────────────┘    │
+│  Rejects the context if it is below the engine's    │
+│  AssuranceRequirement (InsufficientAssurance)       │
 └──────────────────────┬──────────────────────────────┘
                        │
                        ▼
 ┌─────────────────────────────────────────────────────┐
-│  IamEngine::authorize(ctx, action, resource)        │
+│  IamEngine::authorize(ctx, resource, action)        │
 │                                                     │
-│  Evaluates policies (RBAC/ABAC/ReBAC/PBAC)          │
-│  against the resource's AssuranceRequirement,       │
-│  fetching data from iam-pip implementations         │
+│  Builds an AccessRequest and hands it to the        │
+│  Authorizer (RBAC/ABAC/ReBAC/PBAC), which fetches   │
+│  its data from iam-pip implementations              │
 │                                                     │
-│  → Decision::Allow { obligations: Vec<Obligation> } │
-│  → Decision::Deny  { reason: DenyReason }           │
-│  → Decision::StepUp { required_aal: AalLevel }      │
+│  → Decision { effect: Effect::Allow, reason }       │
+│  → Decision { effect: Effect::Deny,  reason }       │
 └──────────────────────┬──────────────────────────────┘
                        │
                        ▼
 ┌─────────────────────────────────────────────────────┐
 │  PEP enforces the decision                          │
 │                                                     │
-│  Allow  → forwards the request to the handler       │
-│  Deny   → 403 Forbidden                             │
-│  StepUp → 401 with WWW-Authenticate: step-up        │
+│  Allow → forwards the request to the handler        │
+│  Deny  → 403 Forbidden                              │
+│  Err(InsufficientAssurance) from authenticate       │
+│        → 401 with WWW-Authenticate: step-up         │
 └─────────────────────────────────────────────────────┘
 ```
 
@@ -173,45 +186,46 @@ HTTP Request
 
 ## Key terms
 
-- **Engine**: high-level component that orchestrates an authentication/authorization domain.
+- **Engine**: an `IamEngine` instance, which orchestrates one authentication/authorization domain.
 - **Credential**: proof of identity presented (password, token, certificate, API key).
 - **AuthContext**: resulting authentication context, passed on to authorization.
-- **Decision**: result of policy evaluation (Allow/Deny/StepUp).
-- **Obligation**: action the PEP must perform following an Allow decision (e.g. log the access).
-- **AssuranceRequirement**: minimum assurance level required to access a resource.
+- **Decision**: result of policy evaluation: an `Effect` (`Allow`/`Deny`) and an optional reason.
+- **AssuranceRequirement**: minimum IAL/AAL/FAL an engine requires of every authenticated context.
 
 ## In iam-pdp
 
 ```rust
-use iam_pdp::{IamEngine, IamConfig, Credential, AuthContext, Decision};
-use iam_pdp::authz::{Action, Resource};
+use iam_pdp::authz::Effect;
+use iam_pdp::prelude::*;
 use std::sync::Arc;
 
 // Build the engine (once at startup)
-let engine: Arc<IamEngine> = IamEngine::builder()
-    .with_user_store(Arc::new(pg_user_store))
-    .with_policy_store(Arc::new(pg_policy_store))
-    .with_token_issuer(Arc::new(jwt_issuer))
-    .build()?;
+let engine: Arc<IamEngine> = Arc::new(
+    IamEngine::builder()
+        .token_validator(jwt_validator)   // your TokenValidator
+        .authorizer(rbac_authorizer)      // your Authorizer, backed by iam-pip stores
+        .audit(audit_logger)              // your AuditLogger
+        .build(),
+);
 
 // In the handler / middleware
-async fn handle_request(
-    engine: Arc<IamEngine>,
-    credential: Credential,
-    action: Action,
-    resource: Resource,
+fn handle_request(
+    engine: &IamEngine,
+    raw_token: &str,
+    resource: &str,
+    action: &str,
 ) -> Result<Response, IamError> {
     // 1. Authentication
-    let ctx: AuthContext = engine.authenticate(credential).await?;
+    let ctx: AuthContext = engine.authenticate(raw_token)?;
 
     // 2. Authorization
-    match engine.authorize(&ctx, &action, &resource).await? {
-        Decision::Allow { obligations } => {
-            fulfill_obligations(obligations).await?;
-            Ok(proceed())
-        }
-        Decision::Deny { reason } => Err(IamError::Forbidden(reason)),
-        Decision::StepUp { required_aal } => Err(IamError::StepUpRequired(required_aal)),
+    let decision = engine.authorize(&ctx, resource, action);
+    match decision.effect {
+        Effect::Allow => Ok(proceed()),
+        Effect::Deny => Err(IamError::Unauthorized {
+            resource: resource.into(),
+            action: action.into(),
+        }),
     }
 }
 ```
@@ -224,14 +238,18 @@ dependency is abstracted behind a trait, and data-source traits live in `iam-pip
 ```rust
 // PIP trait, defined in iam-pip
 pub trait AttributeProvider: Send + Sync {
-    fn get_attributes(&self, entity_id: &str) -> Result<Attributes, PipError>;
+    type EntityId;
+
+    fn get_attributes(&self, entity_id: &Self::EntityId) -> Result<Attributes, PipError>;
 }
 
 // The integrator injects its concrete implementation
 struct PostgresAttributeProvider { pool: PgPool }
 
 impl AttributeProvider for PostgresAttributeProvider {
-    fn get_attributes(&self, entity_id: &str) -> Result<Attributes, PipError> {
+    type EntityId = Uuid;
+
+    fn get_attributes(&self, entity_id: &Uuid) -> Result<Attributes, PipError> {
         // SQL query here
     }
 }

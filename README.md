@@ -6,6 +6,10 @@ XACML architecture.
 - [**`iam-pip`**](crates/iam-pip) — **Policy Information Point** contracts: data-source traits
   (roles, attributes, relationships, policies) and shared value types.
   *Status: in progress, roadmap P1.*
+- [**`iam-pip-memory`**](crates/iam-pip-memory) — in-memory implementation of every `iam-pip`
+  contract, for tests and examples.
+- [**`iam-pip-conformance`**](crates/iam-pip-conformance) — one test suite per `iam-pip` contract,
+  replayable against any backend.
 - [**`iam-pdp`**](crates/iam-pdp) — **Policy Decision Point**: authentication, authorization
   (RBAC/ABAC/ReBAC/PBAC), tokens, SSO, PKI, audit. Depends on `iam-pip`.
   *Status: scaffold.*
@@ -22,6 +26,8 @@ iam-rs/
 ├── docs/            # conceptual docs (architecture, authz models, protocols)
 └── crates/
     ├── iam-pip/
+    ├── iam-pip-memory/
+    ├── iam-pip-conformance/
     └── iam-pdp/
 ```
 

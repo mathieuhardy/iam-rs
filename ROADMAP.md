@@ -596,6 +596,9 @@ Done:
 - One suite per contract, each driven by a harness the backend implements, so every backend is held
   to the same promises.
 - Replayed against `iam-pip-memory` in `crates/iam-pip-conformance/tests/memory.rs`.
+- Harnesses generic over the store's id types: no `= String` constraint; each harness returns the
+  fixture's identifiers in its own types (`alice()`, `reader()`, `doc_42()`, …), so a backend keyed
+  by `Uuid` replays the same suites ([P1-D5](#p1-d5--id-types)).
 
 Still open:
 

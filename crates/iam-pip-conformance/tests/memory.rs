@@ -43,6 +43,18 @@ impl iam_pip_conformance::abac::AttributeProviderHarness for AttributeProviderHa
 
         provider
     }
+
+    fn alice() -> String {
+        abac_fixture::ALICE.into()
+    }
+
+    fn ghost() -> String {
+        abac_fixture::GHOST.into()
+    }
+
+    fn nobody() -> String {
+        abac_fixture::NOBODY.into()
+    }
 }
 
 #[test]
@@ -95,6 +107,38 @@ impl iam_pip_conformance::pbac::PolicyRepositoryHarness for PolicyRepositoryHarn
 
         repo
     }
+
+    fn allow_doc_read() -> String {
+        pbac_fixture::ALLOW_DOC_READ_ID.into()
+    }
+
+    fn deny_all_writes() -> String {
+        pbac_fixture::DENY_ALL_WRITES_ID.into()
+    }
+
+    fn allow_any_read() -> String {
+        pbac_fixture::ALLOW_ANY_READ_ID.into()
+    }
+
+    fn doc_resource() -> String {
+        pbac_fixture::DOC_RESOURCE.into()
+    }
+
+    fn missing_resource() -> String {
+        pbac_fixture::MISSING_RESOURCE.into()
+    }
+
+    fn read_action() -> String {
+        pbac_fixture::READ_ACTION.into()
+    }
+
+    fn write_action() -> String {
+        pbac_fixture::WRITE_ACTION.into()
+    }
+
+    fn missing_action() -> String {
+        pbac_fixture::MISSING_ACTION.into()
+    }
 }
 
 #[test]
@@ -115,7 +159,7 @@ impl iam_pip_conformance::rbac::PolicyStoreHarness for PolicyStoreHarness {
         let store = MemoryPolicyStore::new();
 
         store.assign_role(
-            rbac_fixture::ALICE,
+            Self::alice(),
             Role {
                 id: Self::editor(),
                 description: Some(rbac_fixture::EDITOR_DESCRIPTION.to_string()),
@@ -123,8 +167,8 @@ impl iam_pip_conformance::rbac::PolicyStoreHarness for PolicyStoreHarness {
             },
         );
 
-        store.grant(Self::reader(), rbac_fixture::READ_PERMISSION);
-        store.grant(Self::editor(), rbac_fixture::WRITE_PERMISSION);
+        store.grant(Self::reader(), Self::read_permission());
+        store.grant(Self::editor(), Self::write_permission());
 
         store
     }
@@ -135,6 +179,22 @@ impl iam_pip_conformance::rbac::PolicyStoreHarness for PolicyStoreHarness {
 
     fn editor() -> String {
         rbac_fixture::EDITOR.into()
+    }
+
+    fn alice() -> String {
+        rbac_fixture::ALICE.into()
+    }
+
+    fn nobody() -> String {
+        rbac_fixture::NOBODY.into()
+    }
+
+    fn read_permission() -> String {
+        rbac_fixture::READ_PERMISSION.into()
+    }
+
+    fn write_permission() -> String {
+        rbac_fixture::WRITE_PERMISSION.into()
     }
 }
 
@@ -174,6 +234,42 @@ impl iam_pip_conformance::rebac::RelationshipStoreHarness for RelationshipStoreH
         );
 
         store
+    }
+
+    fn alice() -> String {
+        rebac_fixture::ALICE.into()
+    }
+
+    fn bob() -> String {
+        rebac_fixture::BOB.into()
+    }
+
+    fn carol() -> String {
+        rebac_fixture::CAROL.into()
+    }
+
+    fn nobody() -> String {
+        rebac_fixture::NOBODY.into()
+    }
+
+    fn owner() -> String {
+        rebac_fixture::OWNER.into()
+    }
+
+    fn viewer() -> String {
+        rebac_fixture::VIEWER.into()
+    }
+
+    fn editor() -> String {
+        rebac_fixture::EDITOR.into()
+    }
+
+    fn doc_42() -> String {
+        rebac_fixture::DOC_42.into()
+    }
+
+    fn doc_7() -> String {
+        rebac_fixture::DOC_7.into()
     }
 }
 

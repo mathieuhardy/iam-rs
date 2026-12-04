@@ -6,6 +6,8 @@ use iam_pip::rbac::PolicyStore;
 
 /// Fixture data the suite seeds and asserts against.
 ///
+/// The identifiers are the fixture's names; a backend whose id types are not
+/// `String` maps each one to its own id through the harness methods.
 /// Import these constants in your harness to stay in sync with the suite.
 #[allow(missing_docs)]
 pub mod fixture {
@@ -21,8 +23,14 @@ pub mod fixture {
     pub const EDITOR_DESCRIPTION: &str = "desc-editor";
 }
 
+/// The principal id type of a harness's store.
+pub type HarnessPrincipalId<H> = <<H as PolicyStoreHarness>::Store as PolicyStore>::PrincipalId;
+
 /// The role id type of a harness's store.
 pub type HarnessRoleId<H> = <<H as PolicyStoreHarness>::Store as PolicyStore>::RoleId;
+
+/// The permission type of a harness's store.
+pub type HarnessPermission<H> = <<H as PolicyStoreHarness>::Store as PolicyStore>::Permission;
 
 /// Builds a [`PolicyStore`] seeded with the suite's fixture.
 ///
@@ -30,24 +38,38 @@ pub type HarnessRoleId<H> = <<H as PolicyStoreHarness>::Store as PolicyStore>::R
 ///
 /// | Principal | Direct roles | Parents |
 /// |-----------|--------------|---------|
-/// | `alice`   | [`Self::editor`] | [`Self::reader`] |
+/// | [`Self::alice`] | [`Self::editor`] | [`Self::reader`] |
 ///
 /// | Role | Direct permissions | Parents |
 /// |------|--------------------|---------|
-/// | [`Self::editor`] | `documents:write` | [`Self::reader`] |
-/// | [`Self::reader`] | `documents:read`  | — |
+/// | [`Self::editor`] | [`Self::write_permission`] | [`Self::reader`] |
+/// | [`Self::reader`] | [`Self::read_permission`]  | — |
+///
+/// [`Self::nobody`] is a principal the store does not know.
 pub trait PolicyStoreHarness {
     /// The store under test.
-    type Store: PolicyStore<PrincipalId = String>;
+    type Store: PolicyStore;
 
     /// A store filled with the fixture above.
     fn store() -> Self::Store;
+
+    /// The fixture's `alice` principal, in the store's own id type.
+    fn alice() -> HarnessPrincipalId<Self>;
+
+    /// A principal absent from the fixture, in the store's own id type.
+    fn nobody() -> HarnessPrincipalId<Self>;
 
     /// The fixture's `reader` role, in the store's own id type.
     fn reader() -> HarnessRoleId<Self>;
 
     /// The fixture's `editor` role, in the store's own id type.
     fn editor() -> HarnessRoleId<Self>;
+
+    /// The fixture's `documents:read` permission, in the store's own type.
+    fn read_permission() -> HarnessPermission<Self>;
+
+    /// The fixture's `documents:write` permission, in the store's own type.
+    fn write_permission() -> HarnessPermission<Self>;
 }
 
 /// Run the suite against `H`'s store.
@@ -58,13 +80,13 @@ pub trait PolicyStoreHarness {
 pub fn run<H: PolicyStoreHarness>()
 where
     HarnessRoleId<H>: PartialEq + Debug,
-    <<H as PolicyStoreHarness>::Store as PolicyStore>::Permission: PartialEq<String> + Debug,
+    HarnessPermission<H>: PartialEq + Debug,
 {
     let store = H::store();
 
     // Existing principal
     let roles = store
-        .get_roles_for(&fixture::ALICE.to_string())
+        .get_roles_for(&H::alice())
         .expect("get_roles_for on a known principal must succeed");
 
     assert_eq!(roles.len(), 1, "alice holds exactly one direct role");
@@ -82,7 +104,7 @@ where
 
     // Missing principal
     let roles = store
-        .get_roles_for(&fixture::NOBODY.to_string())
+        .get_roles_for(&H::nobody())
         .expect("an unknown principal yields an empty vector, not an error");
     assert!(roles.is_empty(), "an unknown principal holds no role");
 
@@ -92,7 +114,7 @@ where
         .expect("get_permissions_for on a known role must succeed");
     assert_eq!(
         reader_perms,
-        vec![fixture::READ_PERMISSION.to_string()],
+        vec![H::read_permission()],
         "`reader` grants exactly its direct permission"
     );
 
@@ -101,7 +123,7 @@ where
         .expect("get_permissions_for on a known role must succeed");
     assert_eq!(
         editor_perms,
-        vec![fixture::WRITE_PERMISSION.to_string()],
+        vec![H::write_permission()],
         "`editor` grants exactly its direct permission"
     );
 }

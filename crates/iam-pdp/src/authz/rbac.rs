@@ -24,25 +24,32 @@ impl<Store: PolicyStore> RbacEngine<Store> {
         &self,
         subject_id: &Store::SubjectId,
         permission: &Store::Permission,
-    ) -> Result<bool, IamError>
-    where
-        Store::Permission: PartialEq,
-    {
+    ) -> Result<bool, IamError> {
         let roles = self.store.get_roles_for(subject_id)?;
+
         for role in &roles {
-            let perms = self.store.get_permissions_for(&role.id)?;
-            if perms.iter().any(|p| p == permission) {
+            if self.role_has_permission(&role.id, permission)? {
                 return Ok(true);
             }
-            // Check parent roles (single-level; deep traversal handled by implementations)
-            for parent_id in &role.junior_roles {
-                let parent_perms = self.store.get_permissions_for(parent_id)?;
-                if parent_perms.iter().any(|p| p == permission) {
+
+            // Check junior roles (single-level; deep traversal handled by implementations)
+            for junior_id in &role.junior_roles {
+                if self.role_has_permission(junior_id, permission)? {
                     return Ok(true);
                 }
             }
         }
+
         Ok(false)
+    }
+
+    fn role_has_permission(
+        &self,
+        role_id: &Store::RoleId,
+        permission: &Store::Permission,
+    ) -> Result<bool, IamError> {
+        let permissions = self.store.get_permissions_for(role_id)?;
+        Ok(permissions.iter().any(|p| p == permission))
     }
 }
 
@@ -58,6 +65,13 @@ mod tests {
         type SubjectId = String;
         type RoleId = u64;
         type Permission = String;
+
+        fn get_role(
+            &self,
+            _role_id: &Self::RoleId,
+        ) -> Result<Option<Role<Self::RoleId>>, PipError> {
+            unimplemented!();
+        }
 
         fn get_roles_for(&self, subject_id: &Self::SubjectId) -> Result<Vec<Role<u64>>, PipError> {
             match subject_id.as_str() {

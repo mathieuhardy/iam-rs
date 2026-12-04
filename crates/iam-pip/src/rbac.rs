@@ -24,7 +24,7 @@ pub trait PolicyStore: Send + Sync {
     type RoleId;
 
     /// Permission type
-    type Permission;
+    type Permission: PartialEq;
 
     /// Look up a role by its id.
     ///

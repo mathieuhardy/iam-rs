@@ -1,6 +1,6 @@
 //! In-memory [`PolicyStore`].
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::sync::RwLock;
 
 use iam_pip::PipError;
@@ -16,8 +16,11 @@ type Permission = String;
 /// `RoleId`; this one keeps the simplest choice.
 #[derive(Debug, Default)]
 pub struct MemoryPolicyStore {
+    /// list of roles.
+    roles: RwLock<BTreeMap<RoleId, Role<RoleId>>>,
+
     /// subject id -> the roles directly assigned to it.
-    assignments: RwLock<BTreeMap<SubjectId, Vec<Role<RoleId>>>>,
+    assignments: RwLock<BTreeMap<SubjectId, HashSet<RoleId>>>,
 
     /// role id -> the permissions directly granted to it.
     permissions: RwLock<BTreeMap<RoleId, Vec<Permission>>>,
@@ -31,11 +34,12 @@ impl MemoryPolicyStore {
 
     /// Assign `role` to `subject_id`, replacing any role with the same id.
     pub fn assign_role(&self, subject_id: impl Into<String>, role: Role<String>) {
-        let mut guard = self.assignments.write().unwrap_or_else(|e| e.into_inner());
+        let mut roles = self.roles.write().unwrap_or_else(|e| e.into_inner());
+        roles.insert(role.id.clone(), role.clone());
 
-        let roles = guard.entry(subject_id.into()).or_default();
-        roles.retain(|r| r.id != role.id);
-        roles.push(role);
+        let mut assignments = self.assignments.write().unwrap_or_else(|e| e.into_inner());
+        let subject_roles = assignments.entry(subject_id.into()).or_default();
+        subject_roles.insert(role.id);
     }
 
     /// Grant `permission` to `role_id`. Granting the same permission twice is
@@ -57,12 +61,25 @@ impl PolicyStore for MemoryPolicyStore {
     type RoleId = RoleId;
     type Permission = Permission;
 
+    fn get_role(&self, role_id: &Self::RoleId) -> Result<Option<Role<Self::RoleId>>, PipError> {
+        let guard = self.roles.read().unwrap_or_else(|e| e.into_inner());
+        Ok(guard.get(role_id).cloned())
+    }
+
     fn get_roles_for(
         &self,
         subject_id: &Self::SubjectId,
     ) -> Result<Vec<Role<Self::RoleId>>, PipError> {
         let guard = self.assignments.read().unwrap_or_else(|e| e.into_inner());
-        Ok(guard.get(subject_id).cloned().unwrap_or_default())
+        let role_ids = guard.get(subject_id).cloned().unwrap_or_default();
+
+        let guard = self.roles.read().unwrap_or_else(|e| e.into_inner());
+        let roles = role_ids
+            .iter()
+            .filter_map(|role_id| guard.get(role_id).cloned())
+            .collect();
+
+        Ok(roles)
     }
 
     fn get_permissions_for(

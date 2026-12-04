@@ -26,6 +26,13 @@ pub trait PolicyStore: Send + Sync {
     /// Permission type
     type Permission;
 
+    /// Look up a role by its id.
+    ///
+    /// Returns `None` when no role with that id exists (not a [`PipError::NotFound`]:
+    /// a missing role during traversal is a data inconsistency, not a query failure,
+    /// so the caller decides how to handle it).
+    fn get_role(&self, role_id: &Self::RoleId) -> Result<Option<Role<Self::RoleId>>, PipError>;
+
     /// Roles directly assigned to `subject_id`.
     fn get_roles_for(
         &self,

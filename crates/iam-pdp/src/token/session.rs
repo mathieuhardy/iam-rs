@@ -1,7 +1,7 @@
 //! HTTP session management traits (feature = "token-session").
 
 use crate::error::IamError;
-use crate::identity::{PrincipalId, Timestamp, context::AuthContext};
+use crate::identity::{SubjectId, Timestamp, context::AuthContext};
 use std::collections::HashMap;
 
 /// An opaque session identifier.
@@ -32,7 +32,7 @@ pub struct SessionData {
     /// The session identifier.
     pub id: SessionId,
     /// The principal this session belongs to.
-    pub principal_id: PrincipalId,
+    pub principal_id: SubjectId,
     /// When the session was created (Unix seconds).
     pub created_at: Timestamp,
     /// When the session expires (Unix seconds).
@@ -46,7 +46,7 @@ pub struct SessionData {
 /// Persistent storage for server-side sessions.
 pub trait SessionStore: Send + Sync {
     /// Create a new session and return its data.
-    fn create(&self, principal_id: &PrincipalId, ttl_secs: u64) -> Result<SessionData, IamError>;
+    fn create(&self, principal_id: &SubjectId, ttl_secs: u64) -> Result<SessionData, IamError>;
 
     /// Retrieve a session by its identifier.
     ///
@@ -61,10 +61,10 @@ pub trait SessionStore: Send + Sync {
     fn revoke(&self, id: &SessionId) -> Result<(), IamError>;
 
     /// Return all active sessions for a given principal.
-    fn list_for_principal(&self, principal_id: &PrincipalId) -> Result<Vec<SessionData>, IamError>;
+    fn list_for_principal(&self, principal_id: &SubjectId) -> Result<Vec<SessionData>, IamError>;
 
     /// Revoke all sessions for a principal (e.g. on password change or account lock).
-    fn revoke_all_for_principal(&self, principal_id: &PrincipalId) -> Result<(), IamError>;
+    fn revoke_all_for_principal(&self, principal_id: &SubjectId) -> Result<(), IamError>;
 
     /// Return the [`AuthContext`] embedded in the session, if the session is valid.
     fn to_auth_context(&self, id: &SessionId) -> Result<AuthContext, IamError>;

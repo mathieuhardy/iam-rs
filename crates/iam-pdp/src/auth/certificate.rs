@@ -1,7 +1,7 @@
 //! Client-certificate authentication traits (feature = "auth-certificate").
 
 use crate::error::IamError;
-use crate::identity::{PrincipalId, context::AuthContext};
+use crate::identity::{SubjectId, context::AuthContext};
 
 /// Authenticates principals using X.509 client certificates.
 ///
@@ -22,7 +22,7 @@ pub trait CertificateAuthenticator: Send + Sync {
     /// without validating the chain.
     ///
     /// Typically reads the Subject CN or a SAN URI (e.g. SPIFFE ID).
-    fn extract_principal(&self, cert_der: &[u8]) -> Result<PrincipalId, IamError>;
+    fn extract_principal(&self, cert_der: &[u8]) -> Result<SubjectId, IamError>;
 
     /// Return `true` if the given certificate (DER) has been revoked.
     fn is_revoked(&self, cert_der: &[u8]) -> Result<bool, IamError>;

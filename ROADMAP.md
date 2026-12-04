@@ -266,7 +266,7 @@ enum AttributeValue {
 
 **Options.**
 
-- (a) `String` aliases, as `iam-pdp`'s `PrincipalId` does today.
+- (a) `String` aliases, as `iam-pdp`'s `SubjectId` does today.
 - (b) Newtypes.
 - (c) Associated types on the traits.
 
@@ -292,7 +292,7 @@ pub struct Role<RoleId> { /* … */ }
 - No bounds, neither on the associated types nor on the struct declarations — otherwise they
   propagate to every mention of `Role<R>` and can never be removed. Each consumer bounds what it
   uses: `RebacEngine` asks for `S::Relation: Clone + PartialEq`, not every store.
-- Applies to every identifier: `PrincipalId`, `RoleId`, `Permission` (`PolicyStore`), `EntityId`
+- Applies to every identifier: `SubjectId`, `RoleId`, `Permission` (`PolicyStore`), `EntityId`
   (`AttributeProvider`), `Subject`, `Relation`, `Object` (`RelationshipStore`), `PolicyId`,
   `Resource`, `Action` (`PolicyRepository`). The structs follow: `Role<RoleId>`,
   `Relationship<Subject, Relation, Object>`, `Rewrite<Relation>`,
@@ -319,7 +319,7 @@ pub struct Role<RoleId> { /* … */ }
 - **Return `Vec`** — kept. An iterator would need `Box<dyn Iterator>` to stay dyn-compatible, for
   no gain while the traits are synchronous.
 - **Dyn-compatible** — yes. No method is generic, so the only cost is spelling the associated types
-  out: `dyn PolicyStore<PrincipalId = Uuid, RoleId = Uuid, Permission = String>`. Pinned by a
+  out: `dyn PolicyStore<SubjectId = Uuid, RoleId = Uuid, Permission = String>`. Pinned by a
   compile-time test per trait.
 - **Blanket impls** — deferred to [D5](#d5--iamengine), out of P1. The motivation is sharing one
   store between several `IamEngine` instances; `IamEngine` does not exist yet and nothing in the
@@ -525,7 +525,7 @@ need extra fields?
 - ✅ `Role`, `Relationship`, `Rewrite` and `Policy` become generic, with no bounds on the struct
   declarations.
 - ✅ `RebacEngine`'s `Authorizer` impl is bounded to
-  `S: RelationshipStore<Subject = PrincipalId, Relation = String, Object = ResourceId>`, since
+  `S: RelationshipStore<Subject = SubjectId, Relation = String, Object = ResourceId>`, since
   `AccessRequest` carries `String`s and nothing can turn them into arbitrary store types. A store
   with other types keeps `check()` but gets no `Authorizer`, so it cannot go into a `CompositePdp`.
 - ✅ `RoleHierarchy` is made generic here and removed in [T5](#t5--rbac-drop-rolehierarchy).

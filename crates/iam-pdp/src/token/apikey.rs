@@ -1,7 +1,7 @@
 //! API key management traits (feature = "token-apikey").
 
 use crate::error::IamError;
-use crate::identity::{PrincipalId, Timestamp};
+use crate::identity::{SubjectId, Timestamp};
 
 /// An opaque API key string.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -25,7 +25,7 @@ pub struct ApiKeyMetadata {
     /// Unique identifier for this key (not the secret itself).
     pub id: String,
     /// The principal this key belongs to.
-    pub owner_id: PrincipalId,
+    pub owner_id: SubjectId,
     /// Human-readable name / description for the key.
     pub name: Option<String>,
     /// Scopes this key is restricted to (e.g. `["read:documents"]`).
@@ -54,7 +54,7 @@ pub trait ApiKeyStore: Send + Sync {
     /// only a hash).
     fn create(
         &self,
-        owner_id: &PrincipalId,
+        owner_id: &SubjectId,
         name: Option<String>,
         scopes: Vec<String>,
         ttl_secs: Option<u64>,
@@ -64,5 +64,5 @@ pub trait ApiKeyStore: Send + Sync {
     fn revoke(&self, key: &ApiKey) -> Result<(), IamError>;
 
     /// Return all API keys for a given owner.
-    fn list_for_owner(&self, owner_id: &PrincipalId) -> Result<Vec<ApiKeyMetadata>, IamError>;
+    fn list_for_owner(&self, owner_id: &SubjectId) -> Result<Vec<ApiKeyMetadata>, IamError>;
 }

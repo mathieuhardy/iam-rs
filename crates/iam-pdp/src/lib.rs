@@ -152,7 +152,7 @@ pub mod prelude {
     pub use crate::identity::context::AuthContext;
     pub use crate::identity::principal::Principal;
     pub use crate::identity::{
-        Action, AttributeValue, Attributes, Credential, PrincipalId, PrincipalKind, ResourceId,
+        Action, AttributeValue, Attributes, Credential, PrincipalKind, ResourceId, SubjectId,
         Timestamp,
     };
 

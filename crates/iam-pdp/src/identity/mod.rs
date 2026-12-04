@@ -7,7 +7,7 @@ pub mod principal;
 // Fundamental scalar type aliases used throughout the crate.
 
 /// Opaque identifier for any principal (user, service account, device, …).
-pub type PrincipalId = String;
+pub type SubjectId = String;
 
 /// Opaque identifier for a resource that can be protected.
 pub type ResourceId = String;

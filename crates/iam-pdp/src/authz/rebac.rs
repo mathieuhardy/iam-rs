@@ -5,7 +5,7 @@
 
 use super::{AccessRequest, Decision};
 use crate::error::IamError;
-use crate::identity::{PrincipalId, ResourceId};
+use crate::identity::{ResourceId, SubjectId};
 
 pub use iam_pip::rebac::{Relationship, RelationshipStore, Rewrite};
 
@@ -56,7 +56,7 @@ impl<S: RelationshipStore> RebacEngine<S> {
 }
 
 impl<
-    S: RelationshipStore<Subject = PrincipalId, Relation = String, Object = ResourceId> + Send + Sync,
+    S: RelationshipStore<Subject = SubjectId, Relation = String, Object = ResourceId> + Send + Sync,
 > super::Authorizer for RebacEngine<S>
 {
     fn authorize(&self, request: &AccessRequest) -> Decision {

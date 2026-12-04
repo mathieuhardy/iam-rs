@@ -16,12 +16,9 @@ pub struct Role<RoleId> {
 }
 
 /// Source of role assignments and role permissions.
-///
-/// TODO: https://tsapps.nist.gov/publication/get_pdf.cfm?ashby_jid=db6c6823-004a-4b69-98fb-ca55ced1e59f&pub_id=916402&utm_source=chatgpt.com#page=1
 pub trait PolicyStore: Send + Sync {
-    /// Principal identifier to be provided when implementing this trait.
-    /// TODO: rename to SubjectId
-    type PrincipalId;
+    /// Subject identifier to be provided when implementing this trait.
+    type SubjectId;
 
     /// Role identifier to be provided when implementing this trait.
     type RoleId;
@@ -29,10 +26,10 @@ pub trait PolicyStore: Send + Sync {
     /// Permission type
     type Permission;
 
-    /// Roles directly assigned to `principal_id`.
+    /// Roles directly assigned to `subject_id`.
     fn get_roles_for(
         &self,
-        principal_id: &Self::PrincipalId,
+        subject_id: &Self::SubjectId,
     ) -> Result<Vec<Role<Self::RoleId>>, PipError>;
 
     /// Permissions directly granted to `role_id` (inherited ones excluded).

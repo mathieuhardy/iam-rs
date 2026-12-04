@@ -30,7 +30,7 @@ All traits are synchronous and `Send + Sync`. Every fallible method returns `Res
 ### Identifiers are yours
 
 Identifier types are **associated types on the traits**, not fixed aliases: `PolicyStore` declares
-`PrincipalId`, `RoleId` and `Permission`, `AttributeProvider` declares `EntityId`,
+`SubjectId`, `RoleId` and `Permission`, `AttributeProvider` declares `EntityId`,
 `RelationshipStore` declares `Subject`, `Relation` and `Object`, and `PolicyRepository` declares `PolicyId`,
 `Resource` and `Action`. A store that keys roles by `Uuid` says so once, and `iam-pdp` follows.
 
@@ -52,15 +52,15 @@ struct StaticStore;
 
 impl PolicyStore for StaticStore {
     // This store keys everything by `String`; yours may use `Uuid`, `i64`, ...
-    type PrincipalId = String;
+    type SubjectId = String;
     type RoleId = String;
     type Permission = String;
 
     fn get_roles_for(
         &self,
-        principal_id: &Self::PrincipalId,
+        subject_id: &Self::SubjectId,
     ) -> Result<Vec<Role<Self::RoleId>>, PipError> {
-        match principal_id.as_str() {
+        match subject_id.as_str() {
             "alice" => Ok(vec![Role {
                 id: "reader".into(),
                 description: None,

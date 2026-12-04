@@ -75,7 +75,7 @@ scope for the PIP because the PIP is stateless; session management lives in the 
 
 | NIST concept | Current Rust | Status |
 |---|---|---|
-| USERS | `PolicyStore::PrincipalId` | ✅ (rename to `SubjectId` pending) |
+| USERS | `PolicyStore::SubjectId` | ✅ (rename to `SubjectId` pending) |
 | ROLES | `Role<RoleId>` | ✅ |
 | PRMS | `PolicyStore::Permission` | ✅ |
 | UA forward — user → roles | `get_roles_for(subject_id)` | ✅ |
@@ -124,7 +124,7 @@ pub struct Role<RoleId> {
 
 ## Planned tasks
 
-### T_rbac_rename — rename `PrincipalId` → `SubjectId`
+### T_rbac_rename — rename `SubjectId` → `SubjectId`
 
 The existing TODO comment in `rbac.rs`. "Principal" is overloaded (also used for the
 entity struct in `iam-pdp`); "subject" matches NIST USERS and is the term used in

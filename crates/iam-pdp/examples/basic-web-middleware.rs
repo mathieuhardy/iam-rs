@@ -69,7 +69,10 @@ fn build_app_state() -> Result<AppState, IamError> {
     // ── Data engine ───────────────────────────────────────────────────────────
     //
     // Accepts:  bearer tokens issued by the login engine.
-    // Enforces: RBAC — principals have roles, roles grant `resource:action` permissions.
+    // Enforces: RBAC — principals have roles, roles grant permissions.
+    //
+    // `MemoryRbacEngine` spells a permission `resource:action`. That is this backend's own
+    // convention, not a rule of `iam-pdp`: `Permission` is the integrator's type.
     //
     // In production, back the RBAC engine with your roles/permissions store
     // (an `iam_pip::rbac::PolicyStore` implementation).

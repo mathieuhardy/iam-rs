@@ -405,19 +405,4 @@ impl IamEngine {
 
         decision
     }
-
-    /// Shorthand: authorize and return a plain bool.
-    ///
-    /// Returns `false` when no authorizer is configured.
-    #[cfg(any(
-        feature = "authz-rbac",
-        feature = "authz-abac",
-        feature = "authz-rebac",
-        feature = "authz-pbac"
-    ))]
-    pub fn check(&self, ctx: &AuthContext, permission: &str) -> bool {
-        // Split `"resource:action"` or use the whole string as the action.
-        let (resource, action) = permission.split_once(':').unwrap_or(("*", permission));
-        self.authorize(ctx, resource, action).is_allowed()
-    }
 }

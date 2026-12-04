@@ -10,7 +10,7 @@ It is part of the [`iam-rs`](../../README.md) workspace and is consumed by [`iam
 **Crate root** — `AttributeValue`, `Attributes`, `EntityKind`, `PipError`. Shared by every module;
 nothing to implement.
 
-**`rbac`** — `PolicyStore`, `RoleHierarchy`, `Role<RoleId>`.
+**`rbac`** — `PolicyStore`, `Role<RoleId>`.
 Implement against your role and permission store.
 
 **`abac`** — `AttributeProvider`.

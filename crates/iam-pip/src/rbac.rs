@@ -16,8 +16,11 @@ pub struct Role<RoleId> {
 }
 
 /// Source of role assignments and role permissions.
+///
+/// TODO: https://tsapps.nist.gov/publication/get_pdf.cfm?ashby_jid=db6c6823-004a-4b69-98fb-ca55ced1e59f&pub_id=916402&utm_source=chatgpt.com#page=1
 pub trait PolicyStore: Send + Sync {
     /// Principal identifier to be provided when implementing this trait.
+    /// TODO: rename to SubjectId
     type PrincipalId;
 
     /// Role identifier to be provided when implementing this trait.

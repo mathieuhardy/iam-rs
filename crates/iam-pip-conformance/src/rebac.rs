@@ -28,7 +28,7 @@ pub mod fixture {
 /// - `(bob, viewer, doc:42)`
 pub trait RelationshipStoreHarness {
     /// The store under test.
-    type Store: RelationshipStore<Subject = String, Object = String>;
+    type Store: RelationshipStore<Subject = String, Relation = String, Object = String>;
 
     /// A store filled with the fixture above.
     fn store() -> Self::Store;
@@ -76,13 +76,13 @@ pub fn run<H: RelationshipStoreHarness>() {
     );
 
     let pair = store
-        .relationships_for_subject_object(fixture::ALICE, fixture::DOC_42)
+        .relationships_for_subject_object(&fixture::ALICE.to_string(), &fixture::DOC_42.to_string())
         .expect("relationships_for_subject_object must succeed");
     assert_eq!(pair.len(), 1, "alice holds one relation on doc:42");
     assert_eq!(pair[0].relation, fixture::OWNER);
 
     let objects = store
-        .objects_for_subject_relation(fixture::ALICE, &fixture::VIEWER.to_string())
+        .objects_for_subject_relation(&fixture::ALICE.to_string(), &fixture::VIEWER.to_string())
         .expect("objects_for_subject_relation must succeed");
     assert_eq!(
         objects,
@@ -91,7 +91,7 @@ pub fn run<H: RelationshipStoreHarness>() {
     );
 
     let subjects = store
-        .subjects_for_object_relation(fixture::DOC_42, &fixture::VIEWER.to_string())
+        .subjects_for_object_relation(&fixture::DOC_42.to_string(), &fixture::VIEWER.to_string())
         .expect("subjects_for_object_relation must succeed");
     assert_eq!(
         subjects,
@@ -100,7 +100,10 @@ pub fn run<H: RelationshipStoreHarness>() {
     );
 
     let empty = store
-        .relationships_for_subject_object(fixture::NOBODY, fixture::DOC_42)
+        .relationships_for_subject_object(
+            &fixture::NOBODY.to_string(),
+            &fixture::DOC_42.to_string(),
+        )
         .expect("an unknown subject is not an error");
     assert!(empty.is_empty(), "an unknown subject holds no relation");
 
@@ -118,7 +121,10 @@ pub fn run<H: RelationshipStoreHarness>() {
         .expect("write must be idempotent");
     assert_eq!(
         store
-            .relationships_for_subject_object(fixture::CAROL, fixture::DOC_42)
+            .relationships_for_subject_object(
+                &fixture::CAROL.to_string(),
+                &fixture::DOC_42.to_string()
+            )
             .expect("relationships_for_subject_object must succeed")
             .len(),
         1,

@@ -16,8 +16,8 @@ Implement against your role and permission store.
 **`abac`** — `AttributeProvider`.
 Implement against your user directory, resource catalog or context source.
 
-**`rebac`** — `RelationshipStore`, `Relationship<Subject, Object>`, `StoredRelationship`,
-`Relation`, `Rewrite`.
+**`rebac`** — `RelationshipStore`, `Relationship<Subject, Relation, Object>`,
+`StoredRelationship`, `Rewrite<Relation>`.
 Implement against your relationship store (Zanzibar-style).
 
 **`pbac`** — `PolicyRepository`, `Policy<PolicyId, Resource, Action>`, `RepositoryPolicy`,
@@ -31,17 +31,16 @@ All traits are synchronous and `Send + Sync`. Every fallible method returns `Res
 
 Identifier types are **associated types on the traits**, not fixed aliases: `PolicyStore` declares
 `PrincipalId`, `RoleId` and `Permission`, `AttributeProvider` declares `EntityId`,
-`RelationshipStore` declares `Subject` and `Object`, and `PolicyRepository` declares `PolicyId`,
+`RelationshipStore` declares `Subject`, `Relation` and `Object`, and `PolicyRepository` declares `PolicyId`,
 `Resource` and `Action`. A store that keys roles by `Uuid` says so once, and `iam-pdp` follows.
 
-The structs are generic over those types — `Role<RoleId>`, `Relationship<Subject, Object>`,
-`Policy<PolicyId, Resource, Action>` — with no bounds on the declarations. Two aliases save you
+The structs are generic over those types — `Role<RoleId>`,
+`Relationship<Subject, Relation, Object>`, `Rewrite<Relation>`, `Policy<PolicyId, Resource, Action>`
+— with no bounds on the declarations, nor on the associated types: each consumer bounds what it
+uses. Two aliases save you
 from spelling the parameters out: `StoredRelationship<S>` is the `Relationship` a given
 `RelationshipStore` stores, and `RepositoryPolicy<R>` the `Policy` a given `PolicyRepository`
 returns.
-
-`rebac::Relation` is the exception: it stays a plain `type Relation = String`, since a relation is
-a name in the Zanzibar model rather than an identifier of the integrator's choosing.
 
 ## Example
 

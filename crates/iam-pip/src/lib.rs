@@ -14,6 +14,7 @@
 //! | [`abac`] | [`abac::AttributeProvider`] | ABAC engines |
 //! | [`rebac`] | [`rebac::RelationshipStore`] | ReBAC (Zanzibar-style) engines |
 //! | [`pbac`] | [`pbac::PolicyRepository`] | PBAC engines |
+//! | [`ssd`] | [`ssd::SsdStore`] | RBAC engines (RBAC2 constraints) |
 //!
 //! All traits are synchronous and `Send + Sync`; fallible methods return
 //! [`PipError`].
@@ -29,6 +30,7 @@ pub mod abac;
 pub mod pbac;
 pub mod rbac;
 pub mod rebac;
+pub mod ssd;
 
 pub use attributes::{AttributeValue, Attributes};
 pub use entity::EntityKind;

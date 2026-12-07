@@ -50,3 +50,4 @@ pub mod abac;
 pub mod pbac;
 pub mod rbac;
 pub mod rebac;
+pub mod ssd;

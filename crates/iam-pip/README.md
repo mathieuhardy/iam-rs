@@ -13,6 +13,9 @@ nothing to implement.
 **`rbac`** — `PolicyStore`, `Role<RoleId>`.
 Implement against your role and permission store.
 
+**`ssd`** — `SsdStore`, `SsdConstraint<RoleId>`.
+Implement against your Static Separation-of-Duty constraints (NIST RBAC2).
+
 **`abac`** — `AttributeProvider`.
 Implement against your user directory, resource catalog or context source.
 

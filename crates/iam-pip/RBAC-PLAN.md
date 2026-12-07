@@ -82,7 +82,7 @@ scope for the PIP because the PIP is stateless; session management lives in the 
 | PA forward — role → perms | `get_permissions_for(role_id)` | ✅ |
 | RH — direct junior roles stored on a role | `Role::junior_roles` | ✅ |
 | RH — look up a role by id (needed for PDP traversal) | `get_role(role_id)` | ✅ |
-| SSD constraints | — | ❌ missing |
+| SSD constraints | `ssd::SsdStore` | ✅ |
 | DSD constraints | — | out of scope (session-level) |
 | UA inverse — role → users | — | out of scope for P1 |
 | PA inverse — permission → roles | — | out of scope for P1 |

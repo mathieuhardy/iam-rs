@@ -14,6 +14,7 @@
 //! | [`MemoryAttributeProvider`] | [`iam_pip::abac::AttributeProvider`] |
 //! | [`MemoryRelationshipStore`] | [`iam_pip::rebac::RelationshipStore`] |
 //! | [`MemoryPolicyRepository`] | [`iam_pip::pbac::PolicyRepository`] |
+//! | [`MemorySsdStore`] | [`iam_pip::ssd::SsdStore`] |
 //!
 //! Each store is filled through inherent methods, never through the trait:
 //! the contracts are read-only by design, because writing policy data is the
@@ -26,8 +27,10 @@ mod abac;
 mod pbac;
 mod rbac;
 mod rebac;
+mod ssd;
 
 pub use abac::MemoryAttributeProvider;
 pub use pbac::MemoryPolicyRepository;
 pub use rbac::MemoryPolicyStore;
 pub use rebac::MemoryRelationshipStore;
+pub use ssd::MemorySsdStore;

@@ -19,7 +19,7 @@
 //! | PA forward (role → permissions)                  | `get_permissions_for(role_id)` |
 //! | RH (direct junior roles stored on a role)        | `Role::junior_roles`           |
 //! | RH (role lookup by ID, needed for PDP traversal) | `get_role(role_id)`            |
-//! | SSD constraints                                  | —                              |
+//! | SSD constraints                                  | `ssd::SsdStore`                |
 //! | DSD constraints                                  | —                              |
 //! | UA inverse (role → users)                        | —                              |
 //! | PA inverse (permission → roles)                  | —                              |

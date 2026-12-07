@@ -78,6 +78,9 @@ pub trait RelationshipStoreHarness {
 
 /// Run the suite against `H`'s store.
 ///
+/// The write and delete case runs last: it adds a relationship and removes it
+/// again, leaving the fixture as it found it.
+///
 /// # Panics
 ///
 /// Panics on the first promise the store fails to keep.
@@ -89,13 +92,28 @@ where
 {
     let store = H::store();
 
+    stored_relationship_exists::<H>(&store);
+    relation_and_subject_are_part_of_the_key::<H>(&store);
+    subject_object_pair_reports_its_relations::<H>(&store);
+    objects_for_subject_relation_ignore_other_relations::<H>(&store);
+    subjects_for_object_relation_ignore_other_relations::<H>(&store);
+    unknown_subject_holds_no_relation::<H>(&store);
+    write_and_delete_are_idempotent::<H>(&store);
+}
+
+/// `(alice, owner, doc:42)` is in the fixture, so `exists` reports it.
+fn stored_relationship_exists<H: RelationshipStoreHarness>(store: &H::Store) {
     assert!(
         store
             .exists(&Relationship::new(H::alice(), H::owner(), H::doc_42()))
             .expect("exists must succeed"),
         "a stored relationship exists"
     );
+}
 
+/// Changing only the relation, or only the subject, of a stored relationship
+/// yields one that does not exist: both are part of the key.
+fn relation_and_subject_are_part_of_the_key<H: RelationshipStoreHarness>(store: &H::Store) {
     assert!(
         !store
             .exists(&Relationship::new(H::alice(), H::editor(), H::doc_42()))
@@ -109,13 +127,27 @@ where
             .expect("exists must succeed"),
         "the subject is part of the key: bob is viewer, not owner"
     );
+}
 
+/// `alice` holds exactly one relation on `doc:42`: `owner`.
+fn subject_object_pair_reports_its_relations<H: RelationshipStoreHarness>(store: &H::Store)
+where
+    HarnessRelation<H>: PartialEq + Debug,
+{
     let pair = store
         .relationships_for_subject_object(&H::alice(), &H::doc_42())
         .expect("relationships_for_subject_object must succeed");
     assert_eq!(pair.len(), 1, "alice holds one relation on doc:42");
     assert_eq!(pair[0].relation, H::owner());
+}
 
+/// `alice` views `doc:7` only: her `owner` relationship on `doc:42` must not
+/// leak into the `viewer` lookup.
+fn objects_for_subject_relation_ignore_other_relations<H: RelationshipStoreHarness>(
+    store: &H::Store,
+) where
+    HarnessObject<H>: PartialEq + Debug,
+{
     let objects = store
         .objects_for_subject_relation(&H::alice(), &H::viewer())
         .expect("objects_for_subject_relation must succeed");
@@ -124,7 +156,15 @@ where
         vec![H::doc_7()],
         "alice views doc:7 only; her `owner` relationship must not leak in"
     );
+}
 
+/// `bob` is the only viewer of `doc:42`: `alice`, its owner, must not leak
+/// into the `viewer` lookup.
+fn subjects_for_object_relation_ignore_other_relations<H: RelationshipStoreHarness>(
+    store: &H::Store,
+) where
+    HarnessSubject<H>: PartialEq + Debug,
+{
     let subjects = store
         .subjects_for_object_relation(&H::doc_42(), &H::viewer())
         .expect("subjects_for_object_relation must succeed");
@@ -133,13 +173,26 @@ where
         vec![H::bob()],
         "bob views doc:42; alice owns it and must not leak in"
     );
+}
 
+/// An unknown subject yields an empty vector, not an error.
+fn unknown_subject_holds_no_relation<H: RelationshipStoreHarness>(store: &H::Store) {
     let empty = store
         .relationships_for_subject_object(&H::nobody(), &H::doc_42())
         .expect("an unknown subject is not an error");
     assert!(empty.is_empty(), "an unknown subject holds no relation");
+}
 
-    // `write` and `delete` are still on the trait; P1-D9 removes them in T7.
+/// A written relationship is readable, writing it twice stores it once, a
+/// deleted one is gone, and deleting an absent one is a no-op.
+///
+/// `write` and `delete` are still on the trait; P1-D9 removes them in T7.
+fn write_and_delete_are_idempotent<H: RelationshipStoreHarness>(store: &H::Store)
+where
+    HarnessSubject<H>: Clone,
+    HarnessRelation<H>: Clone,
+    HarnessObject<H>: Clone,
+{
     let extra = Relationship::new(H::carol(), H::viewer(), H::doc_42());
 
     store.write(extra.clone()).expect("write must succeed");

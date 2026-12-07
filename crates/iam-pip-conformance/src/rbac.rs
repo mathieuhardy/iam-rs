@@ -89,7 +89,20 @@ where
 {
     let store = H::store();
 
-    // Existing subject
+    known_subject_reports_direct_roles::<H>(&store);
+    unknown_subject_holds_no_role::<H>(&store);
+    role_grants_only_direct_permissions::<H>(&store);
+    known_role_is_found_by_id::<H>(&store);
+    unassigned_role_is_found_by_id::<H>(&store);
+    unknown_role_is_not_found::<H>(&store);
+}
+
+/// `alice` holds exactly one direct role, `editor`, reported with its
+/// description and its junior roles.
+fn known_subject_reports_direct_roles<H: PolicyStoreHarness>(store: &H::Store)
+where
+    HarnessRoleId<H>: PartialEq + Debug,
+{
     let roles = store
         .get_roles_for(&H::alice())
         .expect("get_roles_for on a known subject must succeed");
@@ -106,14 +119,22 @@ where
         vec![H::reader()],
         "a role reports its junior roles"
     );
+}
 
-    // Missing subject
+/// An unknown subject yields an empty vector, not an error.
+fn unknown_subject_holds_no_role<H: PolicyStoreHarness>(store: &H::Store) {
     let roles = store
         .get_roles_for(&H::nobody())
         .expect("an unknown subject yields an empty vector, not an error");
     assert!(roles.is_empty(), "an unknown subject holds no role");
+}
 
-    // Check permissions for RoleId
+/// Each role grants exactly its direct permissions: `editor` does not report
+/// the permission it inherits from `reader`, the PDP resolves inheritance.
+fn role_grants_only_direct_permissions<H: PolicyStoreHarness>(store: &H::Store)
+where
+    HarnessPermission<H>: PartialEq + Debug,
+{
     let reader_perms = store
         .get_permissions_for(&H::reader())
         .expect("get_permissions_for on a known role must succeed");
@@ -131,8 +152,14 @@ where
         vec![H::write_permission()],
         "`editor` grants exactly its direct permission"
     );
+}
 
-    // Role lookup
+/// `get_role(editor)` returns the stored role with its junior roles, so the
+/// PDP can traverse the hierarchy.
+fn known_role_is_found_by_id<H: PolicyStoreHarness>(store: &H::Store)
+where
+    HarnessRoleId<H>: PartialEq + Debug,
+{
     let editor = store
         .get_role(&H::editor())
         .expect("get_role on a known role must succeed")
@@ -147,7 +174,14 @@ where
         vec![H::reader()],
         "`editor` has `reader` as its only junior role"
     );
+}
 
+/// `get_role(reader)` returns the role even though no subject holds it
+/// directly: it is reached only through the hierarchy.
+fn unassigned_role_is_found_by_id<H: PolicyStoreHarness>(store: &H::Store)
+where
+    HarnessRoleId<H>: PartialEq + Debug,
+{
     let reader = store
         .get_role(&H::reader())
         .expect("get_role on a known role must succeed")
@@ -161,7 +195,11 @@ where
         reader.junior_roles.is_empty(),
         "`reader` has no junior role"
     );
+}
 
+/// An unknown role yields `Ok(None)`, not an error: the caller decides how to
+/// handle a dangling reference.
+fn unknown_role_is_not_found<H: PolicyStoreHarness>(store: &H::Store) {
     let missing = store
         .get_role(&H::missing_role())
         .expect("an unknown role yields `None`, not an error");

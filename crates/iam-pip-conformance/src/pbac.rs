@@ -91,7 +91,18 @@ where
 {
     let repo = H::repository();
 
-    // Check READ access
+    applicable_policies_follow_insertion_order::<H>(&repo);
+    wildcards_match_every_resource_and_action::<H>(&repo);
+    pinned_resource_does_not_match_another::<H>(&repo);
+    unmatched_request_yields_only_catch_all::<H>(&repo);
+}
+
+/// Reading `doc:42` returns the exact-match policy, then the catch-all: the
+/// returned order is the evaluation order, and it follows insertion order.
+fn applicable_policies_follow_insertion_order<H: PolicyRepositoryHarness>(repo: &H::Repository)
+where
+    HarnessPolicyId<H>: PartialEq + Debug,
+{
     let reads = repo
         .get_applicable(&H::doc_resource(), &H::read_action())
         .expect("get_applicable must succeed");
@@ -105,8 +116,14 @@ where
         ],
         "returned order is the evaluation order, and it follows insertion order"
     );
+}
 
-    // Check WRITE access
+/// Writing `doc:42` returns the any-resource deny policy, then the catch-all,
+/// and the `Deny` effect survives storage.
+fn wildcards_match_every_resource_and_action<H: PolicyRepositoryHarness>(repo: &H::Repository)
+where
+    HarnessPolicyId<H>: PartialEq + Debug,
+{
     let writes = repo
         .get_applicable(&H::doc_resource(), &H::write_action())
         .expect("get_applicable must succeed");
@@ -126,8 +143,14 @@ where
         ],
         "an any-resource policy matches every resource, an any-action one every action"
     );
+}
 
-    // Check resource mismatch
+/// A policy pinned to `doc:42` does not apply to `doc:7`: only the catch-all
+/// does.
+fn pinned_resource_does_not_match_another<H: PolicyRepositoryHarness>(repo: &H::Repository)
+where
+    HarnessPolicyId<H>: PartialEq + Debug,
+{
     let other = repo
         .get_applicable(&H::missing_resource(), &H::read_action())
         .expect("get_applicable must succeed");
@@ -140,11 +163,17 @@ where
         ],
         "a policy pinned to doc:42 must not match doc:7"
     );
+}
 
-    // Check unmatched action
+/// A request no specific policy targets is not an error: only the catch-all
+/// applies.
+fn unmatched_request_yields_only_catch_all<H: PolicyRepositoryHarness>(repo: &H::Repository)
+where
+    HarnessPolicyId<H>: PartialEq + Debug,
+{
     let none = repo
         .get_applicable(&H::missing_resource(), &H::missing_action())
-        .expect("an unmatched request ios not an error");
+        .expect("an unmatched request is not an error");
 
     let ids: Vec<_> = none.into_iter().map(|p| p.id).collect();
     assert_eq!(

@@ -77,7 +77,18 @@ where
 {
     let store = H::store();
 
-    // All constraints
+    store_reports_every_constraint::<H>(&store);
+    role_in_one_set_yields_one_constraint::<H>(&store);
+    role_in_several_sets_yields_each_constraint::<H>(&store);
+    unconstrained_role_yields_no_constraint::<H>(&store);
+}
+
+/// `get_constraints` returns exactly the two fixture constraints, each with
+/// its conflicting roles and its bound. Order is not checked.
+fn store_reports_every_constraint<H: SsdStoreHarness>(store: &H::Store)
+where
+    HarnessRoleId<H>: PartialEq + Debug,
+{
     let all = store
         .get_constraints()
         .expect("get_constraints must succeed");
@@ -101,8 +112,11 @@ where
         fixture::AUDIT_MAX,
         "`audit-vs-approve` reports its bound"
     );
+}
 
-    // Constraints for a role in a single set
+/// `auditor` appears in `audit-vs-approve` only, so `constraints_for` returns
+/// that single constraint.
+fn role_in_one_set_yields_one_constraint<H: SsdStoreHarness>(store: &H::Store) {
     let for_auditor = store
         .constraints_for(&H::auditor())
         .expect("constraints_for on a constrained role must succeed");
@@ -111,8 +125,14 @@ where
         vec![fixture::AUDIT_CONSTRAINT],
         "`auditor` appears in `audit-vs-approve` only"
     );
+}
 
-    // Constraints for a role in several sets
+/// `approver` appears in both constraints, so `constraints_for` returns both,
+/// each complete with its roles and bound.
+fn role_in_several_sets_yields_each_constraint<H: SsdStoreHarness>(store: &H::Store)
+where
+    HarnessRoleId<H>: PartialEq + Debug,
+{
     let for_approver = store
         .constraints_for(&H::approver())
         .expect("constraints_for on a constrained role must succeed");
@@ -136,8 +156,10 @@ where
         fixture::PAYMENT_MAX,
         "`payment-chain` reports its bound"
     );
+}
 
-    // Role no constraint mentions
+/// A role no constraint mentions yields an empty vector, not an error.
+fn unconstrained_role_yields_no_constraint<H: SsdStoreHarness>(store: &H::Store) {
     let for_reader = store
         .constraints_for(&H::reader())
         .expect("an unconstrained role yields an empty vector, not an error");

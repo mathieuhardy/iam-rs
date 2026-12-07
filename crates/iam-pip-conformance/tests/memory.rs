@@ -7,12 +7,15 @@
 use iam_pip::AttributeValue;
 use iam_pip::pbac::{Policy, PolicyEffect};
 use iam_pip::rbac::Role;
+use iam_pip::ssd::SsdConstraint;
 use iam_pip_conformance::abac::fixture as abac_fixture;
 use iam_pip_conformance::pbac::fixture as pbac_fixture;
 use iam_pip_conformance::rbac::fixture as rbac_fixture;
 use iam_pip_conformance::rebac::fixture as rebac_fixture;
+use iam_pip_conformance::ssd::fixture as ssd_fixture;
 use iam_pip_memory::{
     MemoryAttributeProvider, MemoryPolicyRepository, MemoryPolicyStore, MemoryRelationshipStore,
+    MemorySsdStore,
 };
 
 // -----------------------------------------------------------------------------
@@ -163,9 +166,15 @@ impl iam_pip_conformance::rbac::PolicyStoreHarness for PolicyStoreHarness {
             Role {
                 id: Self::editor(),
                 description: Some(rbac_fixture::EDITOR_DESCRIPTION.to_string()),
-                parent_roles: vec![Self::reader()],
+                junior_roles: vec![Self::reader()],
             },
         );
+
+        store.add_role(Role {
+            id: Self::reader(),
+            description: None,
+            junior_roles: vec![],
+        });
 
         store.grant(Self::reader(), Self::read_permission());
         store.grant(Self::editor(), Self::write_permission());
@@ -179,6 +188,10 @@ impl iam_pip_conformance::rbac::PolicyStoreHarness for PolicyStoreHarness {
 
     fn editor() -> String {
         rbac_fixture::EDITOR.into()
+    }
+
+    fn missing_role() -> String {
+        rbac_fixture::MISSING_ROLE.into()
     }
 
     fn alice() -> String {
@@ -276,4 +289,53 @@ impl iam_pip_conformance::rebac::RelationshipStoreHarness for RelationshipStoreH
 #[test]
 fn memory_relationship_store_conforms() {
     iam_pip_conformance::rebac::run::<RelationshipStoreHarness>();
+}
+
+// -----------------------------------------------------------------------------
+// SSD
+// -----------------------------------------------------------------------------
+
+struct SsdStoreHarness;
+
+impl iam_pip_conformance::ssd::SsdStoreHarness for SsdStoreHarness {
+    type Store = MemorySsdStore;
+
+    fn store() -> Self::Store {
+        let store = MemorySsdStore::new();
+
+        store.add(SsdConstraint {
+            id: ssd_fixture::AUDIT_CONSTRAINT.into(),
+            roles: vec![Self::auditor(), Self::approver()],
+            max: ssd_fixture::AUDIT_MAX,
+        });
+
+        store.add(SsdConstraint {
+            id: ssd_fixture::PAYMENT_CONSTRAINT.into(),
+            roles: vec![Self::approver(), Self::cashier()],
+            max: ssd_fixture::PAYMENT_MAX,
+        });
+
+        store
+    }
+
+    fn auditor() -> String {
+        ssd_fixture::AUDITOR.into()
+    }
+
+    fn approver() -> String {
+        ssd_fixture::APPROVER.into()
+    }
+
+    fn cashier() -> String {
+        ssd_fixture::CASHIER.into()
+    }
+
+    fn reader() -> String {
+        ssd_fixture::READER.into()
+    }
+}
+
+#[test]
+fn memory_ssd_store_conforms() {
+    iam_pip_conformance::ssd::run::<SsdStoreHarness>();
 }

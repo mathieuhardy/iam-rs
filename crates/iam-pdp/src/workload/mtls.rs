@@ -1,7 +1,7 @@
 //! Mutual TLS policy traits (feature = "workload-mtls").
 
 use crate::error::IamError;
-use crate::identity::{PrincipalId, context::AuthContext};
+use crate::identity::{SubjectId, context::AuthContext};
 
 /// An ordered chain of DER-encoded X.509 certificates.
 ///
@@ -23,7 +23,7 @@ pub trait MtlsPolicy: Send + Sync {
     /// Extract the principal identifier from the validated leaf certificate.
     ///
     /// Typically reads the Subject CN, a SAN URI, or a SPIFFE ID.
-    fn extract_principal(&self, chain: &ClientCertChain) -> Result<PrincipalId, IamError>;
+    fn extract_principal(&self, chain: &ClientCertChain) -> Result<SubjectId, IamError>;
 
     /// Check whether the leaf certificate has been revoked (CRL or OCSP).
     fn check_revocation(&self, cert_der: &[u8]) -> Result<bool, IamError>;

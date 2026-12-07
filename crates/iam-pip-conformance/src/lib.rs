@@ -13,11 +13,12 @@
 //!
 //! impl iam_pip_conformance::rbac::PolicyStoreHarness for Harness {
 //!     type Store = MemoryPolicyStore;
-//!     fn seeded() -> Self::Store { /* fill with inherent methods */ }
+//!     fn store() -> Self::Store { /* fill with inherent methods */ }
 //!     fn alice() -> String { "alice".into() }
 //!     fn nobody() -> String { "nobody".into() }
 //!     fn reader() -> String { "reader".into() }
 //!     fn editor() -> String { "editor".into() }
+//!     fn missing_role() -> String { "missing-role".into() }
 //!     fn read_permission() -> String { "documents:read".into() }
 //!     fn write_permission() -> String { "documents:write".into() }
 //! }
@@ -49,3 +50,4 @@ pub mod abac;
 pub mod pbac;
 pub mod rbac;
 pub mod rebac;
+pub mod ssd;

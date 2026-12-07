@@ -6,7 +6,7 @@ pub use iam_pip::rbac::{PolicyStore, Role};
 
 /// An RBAC authorization engine backed by a [`PolicyStore`].
 ///
-/// Checks whether the requesting principal has any role that (transitively)
+/// Checks whether the requesting subject has any role that (transitively)
 /// grants the requested permission.
 pub struct RbacEngine<Store: PolicyStore> {
     /// The policy storage backend.
@@ -19,30 +19,37 @@ impl<Store: PolicyStore> RbacEngine<Store> {
         Self { store }
     }
 
-    /// Return `true` if `principal_id` has `permission` through any of their roles.
+    /// Return `true` if `subject_id` has `permission` through any of their roles.
     pub fn has_permission(
         &self,
-        principal_id: &Store::PrincipalId,
+        subject_id: &Store::SubjectId,
         permission: &Store::Permission,
-    ) -> Result<bool, IamError>
-    where
-        Store::Permission: PartialEq,
-    {
-        let roles = self.store.get_roles_for(principal_id)?;
+    ) -> Result<bool, IamError> {
+        let roles = self.store.get_roles_for(subject_id)?;
+
         for role in &roles {
-            let perms = self.store.get_permissions_for(&role.id)?;
-            if perms.iter().any(|p| p == permission) {
+            if self.role_has_permission(&role.id, permission)? {
                 return Ok(true);
             }
-            // Check parent roles (single-level; deep traversal handled by implementations)
-            for parent_id in &role.parent_roles {
-                let parent_perms = self.store.get_permissions_for(parent_id)?;
-                if parent_perms.iter().any(|p| p == permission) {
+
+            // Check junior roles (single-level; deep traversal handled by implementations)
+            for junior_id in &role.junior_roles {
+                if self.role_has_permission(junior_id, permission)? {
                     return Ok(true);
                 }
             }
         }
+
         Ok(false)
+    }
+
+    fn role_has_permission(
+        &self,
+        role_id: &Store::RoleId,
+        permission: &Store::Permission,
+    ) -> Result<bool, IamError> {
+        let permissions = self.store.get_permissions_for(role_id)?;
+        Ok(permissions.iter().any(|p| p == permission))
     }
 }
 
@@ -55,19 +62,23 @@ mod tests {
     struct NumericStore;
 
     impl PolicyStore for NumericStore {
-        type PrincipalId = String;
+        type SubjectId = String;
         type RoleId = u64;
         type Permission = String;
 
-        fn get_roles_for(
+        fn get_role(
             &self,
-            principal_id: &Self::PrincipalId,
-        ) -> Result<Vec<Role<u64>>, PipError> {
-            match principal_id.as_str() {
+            _role_id: &Self::RoleId,
+        ) -> Result<Option<Role<Self::RoleId>>, PipError> {
+            unimplemented!();
+        }
+
+        fn get_roles_for(&self, subject_id: &Self::SubjectId) -> Result<Vec<Role<u64>>, PipError> {
+            match subject_id.as_str() {
                 "alice" => Ok(vec![Role {
                     id: 1,
                     description: None,
-                    parent_roles: vec![2],
+                    junior_roles: vec![2],
                 }]),
                 _ => Ok(vec![]),
             }

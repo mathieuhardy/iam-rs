@@ -6,12 +6,12 @@
 IAM architecture:
 
 **`iam-pip`** (`crates/iam-pip`) — the Policy Information Point. It defines the **data retrieval
-traits** (`PolicyStore`, `RelationshipStore`, `AttributeProvider`, `PolicyRepository`), the shared
+traits** (`PolicyStore`, `SsdStore`, `RelationshipStore`, `AttributeProvider`, `PolicyRepository`), the shared
 value types (`AttributeValue`, `Attributes`, `EntityKind`) and `PipError`. Integrators implement
 these traits.
 
 **`iam-pip-memory`** (`crates/iam-pip-memory`) — an in-memory implementation of every `iam-pip`
-trait (`MemoryPolicyStore`, `MemoryAttributeProvider`, `MemoryRelationshipStore`,
+trait (`MemoryPolicyStore`, `MemorySsdStore`, `MemoryAttributeProvider`, `MemoryRelationshipStore`,
 `MemoryPolicyRepository`), for tests and examples.
 
 **`iam-pip-conformance`** (`crates/iam-pip-conformance`) — one test suite per `iam-pip` trait, which

@@ -9,7 +9,7 @@ use std::sync::Mutex;
 
 use crate::error::IamError;
 use crate::identity::{
-    PrincipalId,
+    SubjectId,
     context::{AuthContext, ClaimSet},
     principal::{Principal, PrincipalKind},
 };
@@ -263,7 +263,7 @@ impl MemorySessionStore {
 }
 
 impl SessionStore for MemorySessionStore {
-    fn create(&self, principal_id: &PrincipalId, ttl_secs: u64) -> Result<SessionData, IamError> {
+    fn create(&self, principal_id: &SubjectId, ttl_secs: u64) -> Result<SessionData, IamError> {
         let now = now_secs();
         let id = SessionId::new(generate_id());
         let data = SessionData {
@@ -316,7 +316,7 @@ impl SessionStore for MemorySessionStore {
         Ok(())
     }
 
-    fn list_for_principal(&self, principal_id: &PrincipalId) -> Result<Vec<SessionData>, IamError> {
+    fn list_for_principal(&self, principal_id: &SubjectId) -> Result<Vec<SessionData>, IamError> {
         let guard = self
             .sessions
             .lock()
@@ -328,7 +328,7 @@ impl SessionStore for MemorySessionStore {
             .collect())
     }
 
-    fn revoke_all_for_principal(&self, principal_id: &PrincipalId) -> Result<(), IamError> {
+    fn revoke_all_for_principal(&self, principal_id: &SubjectId) -> Result<(), IamError> {
         let mut guard = self
             .sessions
             .lock()
@@ -417,7 +417,7 @@ impl ApiKeyStore for MemoryApiKeyStore {
 
     fn create(
         &self,
-        owner_id: &PrincipalId,
+        owner_id: &SubjectId,
         name: Option<String>,
         scopes: Vec<String>,
         ttl_secs: Option<u64>,
@@ -454,7 +454,7 @@ impl ApiKeyStore for MemoryApiKeyStore {
         Ok(())
     }
 
-    fn list_for_owner(&self, owner_id: &PrincipalId) -> Result<Vec<ApiKeyMetadata>, IamError> {
+    fn list_for_owner(&self, owner_id: &SubjectId) -> Result<Vec<ApiKeyMetadata>, IamError> {
         let guard = self
             .keys
             .lock()

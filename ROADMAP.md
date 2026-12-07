@@ -266,7 +266,7 @@ enum AttributeValue {
 
 **Options.**
 
-- (a) `String` aliases, as `iam-pdp`'s `PrincipalId` does today.
+- (a) `String` aliases, as `iam-pdp`'s `SubjectId` does today.
 - (b) Newtypes.
 - (c) Associated types on the traits.
 
@@ -292,7 +292,7 @@ pub struct Role<RoleId> { /* … */ }
 - No bounds, neither on the associated types nor on the struct declarations — otherwise they
   propagate to every mention of `Role<R>` and can never be removed. Each consumer bounds what it
   uses: `RebacEngine` asks for `S::Relation: Clone + PartialEq`, not every store.
-- Applies to every identifier: `PrincipalId`, `RoleId`, `Permission` (`PolicyStore`), `EntityId`
+- Applies to every identifier: `SubjectId`, `RoleId`, `Permission` (`PolicyStore`), `EntityId`
   (`AttributeProvider`), `Subject`, `Relation`, `Object` (`RelationshipStore`), `PolicyId`,
   `Resource`, `Action` (`PolicyRepository`). The structs follow: `Role<RoleId>`,
   `Relationship<Subject, Relation, Object>`, `Rewrite<Relation>`,
@@ -319,7 +319,7 @@ pub struct Role<RoleId> { /* … */ }
 - **Return `Vec`** — kept. An iterator would need `Box<dyn Iterator>` to stay dyn-compatible, for
   no gain while the traits are synchronous.
 - **Dyn-compatible** — yes. No method is generic, so the only cost is spelling the associated types
-  out: `dyn PolicyStore<PrincipalId = Uuid, RoleId = Uuid, Permission = String>`. Pinned by a
+  out: `dyn PolicyStore<SubjectId = Uuid, RoleId = Uuid, Permission = String>`. Pinned by a
   compile-time test per trait.
 - **Blanket impls** — deferred to [D5](#d5--iamengine), out of P1. The motivation is sharing one
   store between several `IamEngine` instances; `IamEngine` does not exist yet and nothing in the
@@ -344,13 +344,13 @@ pub struct Role<RoleId> { /* … */ }
 
 ##### P1-D7 — RBAC role hierarchy
 
-**Question.** `Role::parent_roles` and the `RoleHierarchy` trait are two sources of truth for the
+**Question.** `Role::junior_roles` and the `RoleHierarchy` trait are two sources of truth for the
 same thing.
 
 **Options.**
 
-- (a) Keep `parent_roles`, remove `RoleHierarchy`.
-- (b) Remove `parent_roles`, keep `RoleHierarchy`.
+- (a) Keep `junior_roles`, remove `RoleHierarchy`.
+- (b) Remove `junior_roles`, keep `RoleHierarchy`.
 
 **Decided:** (a). The store returns direct parents; the PDP does traversal and cycle detection.
 The `RoleHierarchy` trait goes away.
@@ -525,7 +525,7 @@ need extra fields?
 - ✅ `Role`, `Relationship`, `Rewrite` and `Policy` become generic, with no bounds on the struct
   declarations.
 - ✅ `RebacEngine`'s `Authorizer` impl is bounded to
-  `S: RelationshipStore<Subject = PrincipalId, Relation = String, Object = ResourceId>`, since
+  `S: RelationshipStore<Subject = SubjectId, Relation = String, Object = ResourceId>`, since
   `AccessRequest` carries `String`s and nothing can turn them into arbitrary store types. A store
   with other types keeps `check()` but gets no `Authorizer`, so it cannot go into a `CompositePdp`.
 - ✅ `RoleHierarchy` is made generic here and removed in [T5](#t5--rbac-drop-rolehierarchy).
@@ -563,11 +563,12 @@ which no code ever implemented. [D2](#d2--authorization-engines) replaces this e
 `memory::RbacAuthorizer` in any case.
 
 **Also surfaced here.** [P1-D7](#p1-d7--rbac-role-hierarchy) states that the PDP does traversal and
-cycle detection. `RbacEngine::has_permission` walks a single level of `parent_roles` with no cycle
+cycle detection. `RbacEngine::has_permission` walks a single level of `junior_roles` with no cycle
 detection, and its comment claims deep traversal is the implementation's job — the opposite of the
-decision. Now that `RoleHierarchy` is gone, `parent_roles` is the only source of truth and nothing
+decision. Now that `RoleHierarchy` is gone, `junior_roles` is the only source of truth and nothing
 implements the deep walk. Neither the success criterion below nor
-[D2](#d2--authorization-engines) covers it. Unassigned.
+[D2](#d2--authorization-engines) covers it. Unassigned. `PolicyStore::get_role` now lets the PDP
+load a junior role by id, so the walk is no longer blocked on the PIP side.
 
 **Done when:** `RbacEngine` in `iam-pdp` compiles against the new trait.
 
@@ -614,8 +615,8 @@ implements the deep walk. Neither the success criterion below nor
 
 ✅ Done. Applies [P1-D14](#p1-d14--name-and-scope-of-the-in-memory-backend).
 
-- One `RwLock`-backed type per contract: `MemoryPolicyStore`, `MemoryAttributeProvider`,
-  `MemoryRelationshipStore`, `MemoryPolicyRepository`.
+- One `RwLock`-backed type per contract: `MemoryPolicyStore`, `MemorySsdStore`,
+  `MemoryAttributeProvider`, `MemoryRelationshipStore`, `MemoryPolicyRepository`.
 - Each is filled through inherent methods.
 - `MemoryRelationshipStore` moved out of `iam-pdp`, whose `memory` feature now pulls
   `dep:iam-pip-memory` and re-exports it.
@@ -638,6 +639,8 @@ Done:
 - Harnesses generic over the store's id types: no `= String` constraint; each harness returns the
   fixture's identifiers in its own types (`alice()`, `reader()`, `doc_42()`, …), so a backend keyed
   by `Uuid` replays the same suites ([P1-D5](#p1-d5--id-types)).
+- Each suite's `run` chains one private function per test case, whose doc comment states the
+  expected behaviour, so the suite reads as test-case documentation.
 
 Still open:
 

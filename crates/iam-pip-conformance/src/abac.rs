@@ -57,11 +57,19 @@ pub trait AttributeProviderHarness {
 pub fn run<H: AttributeProviderHarness>() {
     let provider = H::provider();
 
+    known_entity_reports_its_attributes::<H>(&provider);
+    attributes_iterate_in_key_order::<H>(&provider);
+    bare_entity_yields_empty_map::<H>(&provider);
+    unknown_entity_yields_not_found::<H>(&provider);
+}
+
+/// `alice` carries exactly her two attributes, each with its original type:
+/// a string stays a string, an integer is not stringified.
+fn known_entity_reports_its_attributes<H: AttributeProviderHarness>(provider: &H::Provider) {
     let attrs = provider
         .get_attributes(&H::alice())
         .expect("get_attributes on a known entity must succeed");
 
-    // Check attributes
     assert_eq!(attrs.len(), 2, "alice carries exactly two attributes");
     assert_eq!(
         attrs.get(fixture::DEPARTMENT_KEY),
@@ -73,22 +81,35 @@ pub fn run<H: AttributeProviderHarness>() {
         Some(&AttributeValue::Integer(fixture::CLEARANCE_VALUE)),
         "an integer attribute keeps its type, it is not stringified"
     );
+}
 
-    // Check attributes order
+/// Attributes iterate in key order, whatever the insertion order, so that
+/// policy evaluation is reproducible.
+fn attributes_iterate_in_key_order<H: AttributeProviderHarness>(provider: &H::Provider) {
+    let attrs = provider
+        .get_attributes(&H::alice())
+        .expect("get_attributes on a known entity must succeed");
+
     let keys: Vec<&str> = attrs.keys().map(String::as_str).collect();
     assert_eq!(
         keys,
         [fixture::CLEARANCE_KEY, fixture::DEPARTMENT_KEY],
         "attributes iterate in key order, so evaluation is reproducible"
     );
+}
 
-    // Check entity without any attribute
+/// `ghost` is declared but carries no attribute: the provider returns an
+/// empty map, not an error.
+fn bare_entity_yields_empty_map<H: AttributeProviderHarness>(provider: &H::Provider) {
     let bare = provider
         .get_attributes(&H::ghost())
         .expect("a declared entity with no attribute is not an error");
     assert!(bare.is_empty(), "a bare entity yields an empty map");
+}
 
-    // Check missing entity
+/// `nobody` is not declared: the provider returns [`PipError::NotFound`],
+/// never an empty map, which would mean "known but bare".
+fn unknown_entity_yields_not_found<H: AttributeProviderHarness>(provider: &H::Provider) {
     match provider.get_attributes(&H::nobody()) {
         Err(PipError::NotFound { .. }) => {}
         Err(other) => panic!("an unknown entity must yield NotFound, got {other}"),

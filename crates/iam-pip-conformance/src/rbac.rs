@@ -16,6 +16,7 @@ pub mod fixture {
 
     pub const READER: &str = "reader";
     pub const EDITOR: &str = "editor";
+    pub const MISSING_ROLE: &str = "missing-role";
 
     pub const READ_PERMISSION: &str = "documents:read";
     pub const WRITE_PERMISSION: &str = "documents:write";
@@ -23,8 +24,8 @@ pub mod fixture {
     pub const EDITOR_DESCRIPTION: &str = "desc-editor";
 }
 
-/// The principal id type of a harness's store.
-pub type HarnessPrincipalId<H> = <<H as PolicyStoreHarness>::Store as PolicyStore>::PrincipalId;
+/// The subject id type of a harness's store.
+pub type HarnessSubjectId<H> = <<H as PolicyStoreHarness>::Store as PolicyStore>::SubjectId;
 
 /// The role id type of a harness's store.
 pub type HarnessRoleId<H> = <<H as PolicyStoreHarness>::Store as PolicyStore>::RoleId;
@@ -36,7 +37,7 @@ pub type HarnessPermission<H> = <<H as PolicyStoreHarness>::Store as PolicyStore
 ///
 /// The fixture is:
 ///
-/// | Principal | Direct roles | Parents |
+/// | Subject   | Direct roles | Parents |
 /// |-----------|--------------|---------|
 /// | [`Self::alice`] | [`Self::editor`] | [`Self::reader`] |
 ///
@@ -45,7 +46,8 @@ pub type HarnessPermission<H> = <<H as PolicyStoreHarness>::Store as PolicyStore
 /// | [`Self::editor`] | [`Self::write_permission`] | [`Self::reader`] |
 /// | [`Self::reader`] | [`Self::read_permission`]  | — |
 ///
-/// [`Self::nobody`] is a principal the store does not know.
+/// [`Self::nobody`] is a subject the store does not know.
+/// [`Self::missing_role`] is a role the store does not know.
 pub trait PolicyStoreHarness {
     /// The store under test.
     type Store: PolicyStore;
@@ -53,17 +55,20 @@ pub trait PolicyStoreHarness {
     /// A store filled with the fixture above.
     fn store() -> Self::Store;
 
-    /// The fixture's `alice` principal, in the store's own id type.
-    fn alice() -> HarnessPrincipalId<Self>;
+    /// The fixture's `alice` subject, in the store's own id type.
+    fn alice() -> HarnessSubjectId<Self>;
 
-    /// A principal absent from the fixture, in the store's own id type.
-    fn nobody() -> HarnessPrincipalId<Self>;
+    /// A subject absent from the fixture, in the store's own id type.
+    fn nobody() -> HarnessSubjectId<Self>;
 
     /// The fixture's `reader` role, in the store's own id type.
     fn reader() -> HarnessRoleId<Self>;
 
     /// The fixture's `editor` role, in the store's own id type.
     fn editor() -> HarnessRoleId<Self>;
+
+    /// A role absent from the fixture, in the store's own id type.
+    fn missing_role() -> HarnessRoleId<Self>;
 
     /// The fixture's `documents:read` permission, in the store's own type.
     fn read_permission() -> HarnessPermission<Self>;
@@ -84,10 +89,23 @@ where
 {
     let store = H::store();
 
-    // Existing principal
+    known_subject_reports_direct_roles::<H>(&store);
+    unknown_subject_holds_no_role::<H>(&store);
+    role_grants_only_direct_permissions::<H>(&store);
+    known_role_is_found_by_id::<H>(&store);
+    unassigned_role_is_found_by_id::<H>(&store);
+    unknown_role_is_not_found::<H>(&store);
+}
+
+/// `alice` holds exactly one direct role, `editor`, reported with its
+/// description and its junior roles.
+fn known_subject_reports_direct_roles<H: PolicyStoreHarness>(store: &H::Store)
+where
+    HarnessRoleId<H>: PartialEq + Debug,
+{
     let roles = store
         .get_roles_for(&H::alice())
-        .expect("get_roles_for on a known principal must succeed");
+        .expect("get_roles_for on a known subject must succeed");
 
     assert_eq!(roles.len(), 1, "alice holds exactly one direct role");
     assert_eq!(roles[0].id, H::editor(), "alice's direct role is `editor`");
@@ -97,18 +115,26 @@ where
         "alice's description is set"
     );
     assert_eq!(
-        roles[0].parent_roles,
+        roles[0].junior_roles,
         vec![H::reader()],
-        "a role reports its direct parents"
+        "a role reports its junior roles"
     );
+}
 
-    // Missing principal
+/// An unknown subject yields an empty vector, not an error.
+fn unknown_subject_holds_no_role<H: PolicyStoreHarness>(store: &H::Store) {
     let roles = store
         .get_roles_for(&H::nobody())
-        .expect("an unknown principal yields an empty vector, not an error");
-    assert!(roles.is_empty(), "an unknown principal holds no role");
+        .expect("an unknown subject yields an empty vector, not an error");
+    assert!(roles.is_empty(), "an unknown subject holds no role");
+}
 
-    // Check permissions for RoleId
+/// Each role grants exactly its direct permissions: `editor` does not report
+/// the permission it inherits from `reader`, the PDP resolves inheritance.
+fn role_grants_only_direct_permissions<H: PolicyStoreHarness>(store: &H::Store)
+where
+    HarnessPermission<H>: PartialEq + Debug,
+{
     let reader_perms = store
         .get_permissions_for(&H::reader())
         .expect("get_permissions_for on a known role must succeed");
@@ -126,4 +152,56 @@ where
         vec![H::write_permission()],
         "`editor` grants exactly its direct permission"
     );
+}
+
+/// `get_role(editor)` returns the stored role with its junior roles, so the
+/// PDP can traverse the hierarchy.
+fn known_role_is_found_by_id<H: PolicyStoreHarness>(store: &H::Store)
+where
+    HarnessRoleId<H>: PartialEq + Debug,
+{
+    let editor = store
+        .get_role(&H::editor())
+        .expect("get_role on a known role must succeed")
+        .expect("`editor` exists in the fixture");
+    assert_eq!(
+        editor.id,
+        H::editor(),
+        "get_role returns the requested role"
+    );
+    assert_eq!(
+        editor.junior_roles,
+        vec![H::reader()],
+        "`editor` has `reader` as its only junior role"
+    );
+}
+
+/// `get_role(reader)` returns the role even though no subject holds it
+/// directly: it is reached only through the hierarchy.
+fn unassigned_role_is_found_by_id<H: PolicyStoreHarness>(store: &H::Store)
+where
+    HarnessRoleId<H>: PartialEq + Debug,
+{
+    let reader = store
+        .get_role(&H::reader())
+        .expect("get_role on a known role must succeed")
+        .expect("`reader` exists in the fixture, though no subject holds it");
+    assert_eq!(
+        reader.id,
+        H::reader(),
+        "get_role returns the requested role"
+    );
+    assert!(
+        reader.junior_roles.is_empty(),
+        "`reader` has no junior role"
+    );
+}
+
+/// An unknown role yields `Ok(None)`, not an error: the caller decides how to
+/// handle a dangling reference.
+fn unknown_role_is_not_found<H: PolicyStoreHarness>(store: &H::Store) {
+    let missing = store
+        .get_role(&H::missing_role())
+        .expect("an unknown role yields `None`, not an error");
+    assert!(missing.is_none(), "an unknown role is not found");
 }

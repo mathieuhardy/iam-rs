@@ -1,6 +1,6 @@
 //! Principal and attribute types.
 
-use crate::identity::PrincipalId;
+use crate::identity::SubjectId;
 
 pub use iam_pip::{AttributeValue, Attributes};
 
@@ -21,7 +21,7 @@ pub enum PrincipalKind {
 #[derive(Debug, Clone)]
 pub struct Principal {
     /// Globally unique identifier for this principal.
-    pub id: PrincipalId,
+    pub id: SubjectId,
     /// The kind of principal (user, service account, device, anonymous).
     pub kind: PrincipalKind,
     /// Arbitrary attributes attached to this principal (department, clearance, …).

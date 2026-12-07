@@ -59,6 +59,17 @@ impl PolicyStore for StaticStore {
     type RoleId = String;
     type Permission = String;
 
+    fn get_role(&self, role_id: &Self::RoleId) -> Result<Option<Role<Self::RoleId>>, PipError> {
+        match role_id.as_str() {
+            "reader" => Ok(Some(Role {
+                id: "reader".into(),
+                description: None,
+                junior_roles: vec![],
+            })),
+            _ => Ok(None),
+        }
+    }
+
     fn get_roles_for(
         &self,
         subject_id: &Self::SubjectId,

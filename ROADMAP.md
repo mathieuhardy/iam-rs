@@ -567,7 +567,8 @@ cycle detection. `RbacEngine::has_permission` walks a single level of `junior_ro
 detection, and its comment claims deep traversal is the implementation's job — the opposite of the
 decision. Now that `RoleHierarchy` is gone, `junior_roles` is the only source of truth and nothing
 implements the deep walk. Neither the success criterion below nor
-[D2](#d2--authorization-engines) covers it. Unassigned.
+[D2](#d2--authorization-engines) covers it. Unassigned. `PolicyStore::get_role` now lets the PDP
+load a junior role by id, so the walk is no longer blocked on the PIP side.
 
 **Done when:** `RbacEngine` in `iam-pdp` compiles against the new trait.
 
@@ -614,8 +615,8 @@ implements the deep walk. Neither the success criterion below nor
 
 ✅ Done. Applies [P1-D14](#p1-d14--name-and-scope-of-the-in-memory-backend).
 
-- One `RwLock`-backed type per contract: `MemoryPolicyStore`, `MemoryAttributeProvider`,
-  `MemoryRelationshipStore`, `MemoryPolicyRepository`.
+- One `RwLock`-backed type per contract: `MemoryPolicyStore`, `MemorySsdStore`,
+  `MemoryAttributeProvider`, `MemoryRelationshipStore`, `MemoryPolicyRepository`.
 - Each is filled through inherent methods.
 - `MemoryRelationshipStore` moved out of `iam-pdp`, whose `memory` feature now pulls
   `dep:iam-pip-memory` and re-exports it.
@@ -638,6 +639,8 @@ Done:
 - Harnesses generic over the store's id types: no `= String` constraint; each harness returns the
   fixture's identifiers in its own types (`alice()`, `reader()`, `doc_42()`, …), so a backend keyed
   by `Uuid` replays the same suites ([P1-D5](#p1-d5--id-types)).
+- Each suite's `run` chains one private function per test case, whose doc comment states the
+  expected behaviour, so the suite reads as test-case documentation.
 
 Still open:
 

@@ -32,6 +32,13 @@ impl MemoryPolicyStore {
         Self::default()
     }
 
+    /// Register `role` without assigning it to any subject, replacing any role
+    /// with the same id.
+    pub fn add_role(&self, role: Role<String>) {
+        let mut roles = self.roles.write().unwrap_or_else(|e| e.into_inner());
+        roles.insert(role.id.clone(), role);
+    }
+
     /// Assign `role` to `subject_id`, replacing any role with the same id.
     pub fn assign_role(&self, subject_id: impl Into<String>, role: Role<String>) {
         let mut roles = self.roles.write().unwrap_or_else(|e| e.into_inner());

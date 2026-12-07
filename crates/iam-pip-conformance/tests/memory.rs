@@ -167,6 +167,12 @@ impl iam_pip_conformance::rbac::PolicyStoreHarness for PolicyStoreHarness {
             },
         );
 
+        store.add_role(Role {
+            id: Self::reader(),
+            description: None,
+            junior_roles: vec![],
+        });
+
         store.grant(Self::reader(), Self::read_permission());
         store.grant(Self::editor(), Self::write_permission());
 
@@ -179,6 +185,10 @@ impl iam_pip_conformance::rbac::PolicyStoreHarness for PolicyStoreHarness {
 
     fn editor() -> String {
         rbac_fixture::EDITOR.into()
+    }
+
+    fn missing_role() -> String {
+        rbac_fixture::MISSING_ROLE.into()
     }
 
     fn alice() -> String {

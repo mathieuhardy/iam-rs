@@ -75,13 +75,13 @@ scope for the PIP because the PIP is stateless; session management lives in the 
 
 | NIST concept | Current Rust | Status |
 |---|---|---|
-| USERS | `PolicyStore::SubjectId` | ✅ (rename to `SubjectId` pending) |
+| USERS | `PolicyStore::SubjectId` | ✅ |
 | ROLES | `Role<RoleId>` | ✅ |
 | PRMS | `PolicyStore::Permission` | ✅ |
 | UA forward — user → roles | `get_roles_for(subject_id)` | ✅ |
 | PA forward — role → perms | `get_permissions_for(role_id)` | ✅ |
-| RH — direct junior roles stored on a role | `Role::parent_roles` | ✅ (rename to `junior_roles` needed, see below) |
-| RH — look up a role by id (needed for PDP traversal) | — | ❌ missing |
+| RH — direct junior roles stored on a role | `Role::junior_roles` | ✅ |
+| RH — look up a role by id (needed for PDP traversal) | `get_role(role_id)` | ✅ |
 | SSD constraints | — | ❌ missing |
 | DSD constraints | — | out of scope (session-level) |
 | UA inverse — role → users | — | out of scope for P1 |
@@ -124,7 +124,7 @@ pub struct Role<RoleId> {
 
 ## Planned tasks
 
-### T_rbac_rename — rename `SubjectId` → `SubjectId`
+### T_rbac_rename — rename `PrincipalId` → `SubjectId`
 
 The existing TODO comment in `rbac.rs`. "Principal" is overloaded (also used for the
 entity struct in `iam-pdp`); "subject" matches NIST USERS and is the term used in
@@ -233,6 +233,12 @@ pub trait SsdStore: Send + Sync {
 assertions for `get_constraints` and `constraints_for` (found and not-found).
 
 **Exports**: `iam-pip/src/lib.rs` gains `pub mod ssd;`.
+
+### Conformance
+
+Conformance crate `iam-pip-conformance` must be organized in module with unit tests as if
+we have a test cases documentation. We can keep one file, with a run function, but we want
+sub functions for each test performed with a doc comment that explain what's expected.
 
 ---
 

@@ -158,7 +158,7 @@
 
 use crate::PipError;
 
-/// A role and its direct parents.
+/// A role and its junior roles.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Role<RoleId> {
     /// Unique identifier.
@@ -172,7 +172,7 @@ pub struct Role<RoleId> {
 }
 
 /// Source of role assignments and role permissions.
-/// TODO: RbacStore ?
+/// TODO: RbacProvider ?
 pub trait PolicyStore: Send + Sync {
     /// Subject identifier to be provided when implementing this trait.
     type SubjectId;

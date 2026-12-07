@@ -16,6 +16,7 @@ pub mod fixture {
 
     pub const READER: &str = "reader";
     pub const EDITOR: &str = "editor";
+    pub const MISSING_ROLE: &str = "missing-role";
 
     pub const READ_PERMISSION: &str = "documents:read";
     pub const WRITE_PERMISSION: &str = "documents:write";
@@ -46,6 +47,7 @@ pub type HarnessPermission<H> = <<H as PolicyStoreHarness>::Store as PolicyStore
 /// | [`Self::reader`] | [`Self::read_permission`]  | — |
 ///
 /// [`Self::nobody`] is a subject the store does not know.
+/// [`Self::missing_role`] is a role the store does not know.
 pub trait PolicyStoreHarness {
     /// The store under test.
     type Store: PolicyStore;
@@ -64,6 +66,9 @@ pub trait PolicyStoreHarness {
 
     /// The fixture's `editor` role, in the store's own id type.
     fn editor() -> HarnessRoleId<Self>;
+
+    /// A role absent from the fixture, in the store's own id type.
+    fn missing_role() -> HarnessRoleId<Self>;
 
     /// The fixture's `documents:read` permission, in the store's own type.
     fn read_permission() -> HarnessPermission<Self>;
@@ -99,7 +104,7 @@ where
     assert_eq!(
         roles[0].junior_roles,
         vec![H::reader()],
-        "a role reports its direct childs"
+        "a role reports its junior roles"
     );
 
     // Missing subject
@@ -127,18 +132,38 @@ where
         "`editor` grants exactly its direct permission"
     );
 
-    let role = store
+    // Role lookup
+    let editor = store
         .get_role(&H::editor())
-        .expect("get_role returns the editor role");
-    assert!(role.is_some(), "`editor` has junior roles");
+        .expect("get_role on a known role must succeed")
+        .expect("`editor` exists in the fixture");
     assert_eq!(
-        role.unwrap().junior_roles,
+        editor.id,
+        H::editor(),
+        "get_role returns the requested role"
+    );
+    assert_eq!(
+        editor.junior_roles,
         vec![H::reader()],
-        "`editor` has reader junior role"
+        "`editor` has `reader` as its only junior role"
     );
 
-    let role = store
+    let reader = store
         .get_role(&H::reader())
-        .expect("get_role returns the reader role");
-    assert!(role.is_none(), "`reader` has no junior roles");
+        .expect("get_role on a known role must succeed")
+        .expect("`reader` exists in the fixture, though no subject holds it");
+    assert_eq!(
+        reader.id,
+        H::reader(),
+        "get_role returns the requested role"
+    );
+    assert!(
+        reader.junior_roles.is_empty(),
+        "`reader` has no junior role"
+    );
+
+    let missing = store
+        .get_role(&H::missing_role())
+        .expect("an unknown role yields `None`, not an error");
+    assert!(missing.is_none(), "an unknown role is not found");
 }

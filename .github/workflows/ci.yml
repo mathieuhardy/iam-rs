@@ -4,6 +4,12 @@ on:
   push:
     branches: [main]
   pull_request:
+  merge_group:
+  workflow_dispatch:
+  schedule:
+    # Weekly run: catches new RustSec advisories, new clippy lints and toolchain
+    # regressions even when no commit has been pushed.
+    - cron: "0 6 * * 1"
 
 permissions:
   contents: read
@@ -14,13 +20,20 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  CARGO_NET_RETRY: 10
+  RUSTUP_MAX_RETRIES: 10
+  RUST_BACKTRACE: 1
 
 jobs:
   fmt:
     name: fmt
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt
@@ -29,24 +42,34 @@ jobs:
   clippy:
     name: clippy
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 
   test:
     name: test
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-nextest
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       # `--no-tests=warn`: the workspace has no tests yet (added in P1-T10); switch to the
       # default (fail) once they exist.
       - run: cargo nextest run --workspace --all-features --locked --no-tests=warn
@@ -56,24 +79,125 @@ jobs:
   doc:
     name: doc
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
       RUSTDOCFLAGS: -D warnings
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo doc --workspace --all-features --no-deps --locked
 
   msrv:
     name: msrv
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
-      - name: Read MSRV from workspace Cargo.toml
+        with:
+          persist-credentials: false
+      # More robust than sed: takes the highest rust-version declared in the workspace
+      # (handles `rust-version.workspace = true` and members that diverge).
+      - name: Read MSRV from cargo metadata
         id: msrv
-        run: echo "version=$(sed -nE 's/^rust-version *= *"([^"]+)".*/\1/p' Cargo.toml)" >> "$GITHUB_OUTPUT"
+        run: |
+          version=$(cargo metadata --no-deps --format-version 1 \
+            | jq -r '[.packages[].rust_version | select(. != null)] | sort_by(split(".") | map(tonumber)) | last')
+          if [ -z "$version" ] || [ "$version" = "null" ]; then
+            echo "::error::No rust-version found in the workspace"; exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ steps.msrv.outputs.version }}
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo check --workspace --all-features --locked
+
+  # Checks that every feature combination compiles (catches non-additive features,
+  # forgotten `cfg`s, etc.). If the number of features explodes: add `--depth 2`.
+  hack:
+    name: feature powerset
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-hack
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: cargo hack check --workspace --feature-powerset --no-dev-deps --locked
+
+  # Are the minimum versions declared in Cargo.toml actually sufficient?
+  minimal-versions:
+    name: minimal versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@nightly
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: cargo +nightly update -Z direct-minimal-versions
+      - run: cargo +stable check --workspace --all-features
+
+  # Licenses, RustSec advisories (equivalent to `cargo audit`), sources, duplicates.
+  # Configuration: deny.toml
+  deny:
+    name: cargo-deny
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check
+
+  # Dependencies that are declared but never used.
+  machete:
+    name: machete
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-machete
+      - run: cargo machete
+
+  # Detects public API breaking changes compared to the latest version published on
+  # crates.io. Only works once the crate is published (otherwise use `baseline-rev`).
+  # Remove `continue-on-error` after the first release.
+  semver:
+    name: semver-checks
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: false
+      - uses: obi1kenobi/cargo-semver-checks-action@v2
